@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Heart } from 'lucide-react';
-import { resolveMediaSrc } from '../data/memoriesData';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 interface EditorialImageProps {
   src: string;
@@ -26,7 +26,7 @@ export function EditorialImage({
   loading = 'eager',
   fallbackLabel,
 }: EditorialImageProps) {
-  const safeSrc = resolveMediaSrc(src);
+  const safeSrc = getMediaUrl(src);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);

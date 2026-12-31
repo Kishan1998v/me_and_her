@@ -1,5 +1,6 @@
 import rawManifest from './memoriesManifest.json';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 /**
  * ============================================================================
@@ -26,19 +27,11 @@ export const MEMORY_OVERRIDES: Record<
 };
 
 /**
- * Safely URL-encodes local paths (spaces, parentheses, etc.) without
- * double-encoding already-encoded paths or touching external https:// URLs.
+ * Backwards-compatible alias forwarding to `getMediaUrl` so all components
+ * automatically resolve local `/memories/...` or AWS S3 `VITE_CDN_BASE_URL`.
  */
 export function resolveMediaSrc(rawPath: string): string {
-  if (!rawPath) return '';
-  if (/^https?:\/\//i.test(rawPath) || rawPath.startsWith('data:')) {
-    return rawPath;
-  }
-  try {
-    return encodeURI(decodeURI(rawPath));
-  } catch {
-    return encodeURI(rawPath);
-  }
+  return getMediaUrl(rawPath);
 }
 
 const manifestItems = rawManifest as MemoryItem[];

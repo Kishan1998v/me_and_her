@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MapPin, Sparkles } from 'lucide-react';
 import { STORY_DATA, type TimelineChapter } from '../data/storyData';
 import { EditorialImage } from '../components/EditorialImage';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -63,7 +64,7 @@ function ChapterMediaFrame({
       <AnimatePresence mode="wait">
         <motion.img
           key={slides[idx]}
-          src={slides[idx]}
+          src={getMediaUrl(slides[idx])}
           alt={chapter.imageAlt}
           decoding="async"
           initial={{ opacity: 0, scale: 1.04 }}

@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart, MapPin, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
-import { resolveMediaSrc } from '../data/memoriesData';
+import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
 import { EditorialImage } from './EditorialImage';
 
@@ -230,7 +230,7 @@ function PolaroidCard({
           <>
             <video
               ref={videoRef}
-              src={resolveMediaSrc(item.path)}
+              src={getMediaUrl(item.path)}
               muted
               loop
               playsInline
@@ -439,7 +439,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
             <AnimatePresence mode="wait">
               <motion.img
                 key={`${stack.monthKey}-${currentAmbient.id}`}
-                src={resolveMediaSrc(currentAmbient.path)}
+                src={getMediaUrl(currentAmbient.path)}
                 alt=""
                 initial={{ opacity: 0, scale: 1.05 }}
                 animate={{ opacity: 0.72, scale: 1.11 }}
@@ -539,7 +539,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
             <AnimatePresence mode="wait">
               <motion.img
                 key={`mob-${stack.monthKey}-${currentAmbient.id}`}
-                src={resolveMediaSrc(currentAmbient.path)}
+                src={getMediaUrl(currentAmbient.path)}
                 alt=""
                 initial={{ opacity: 0, scale: 1.05 }}
                 animate={{ opacity: 0.65, scale: 1.1 }}

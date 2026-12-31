@@ -325,6 +325,27 @@ async function scan() {
   // Sort strictly chronologically
   items.sort((a, b) => new Date(a.isoDate).getTime() - new Date(b.isoDate).getTime());
 
+  // Vercel / CI safeguard: if public/memories/ is absent or empty, keep an
+  // existing populated manifest (with real non-placeholder entries) untouched!
+  if (items.length === 0) {
+    try {
+      const existingRaw = await fs.readFile(OUTPUT_FILE, 'utf8');
+      const existingParsed = JSON.parse(existingRaw);
+      if (
+        Array.isArray(existingParsed) &&
+        existingParsed.length > 0 &&
+        existingParsed.some((entry) => entry && entry.isPlaceholder === false)
+      ) {
+        console.log(
+          `[scan:memories] Keeping existing src/data/memoriesManifest.json (${existingParsed.length} real items) — no local media files found in public/memories/.`
+        );
+        return;
+      }
+    } catch {
+      // No existing real manifest yet -> write fallback samples below
+    }
+  }
+
   const finalManifest = items.length > 0 ? items : FALLBACK_MEMORIES;
   await fs.writeFile(OUTPUT_FILE, JSON.stringify(finalManifest, null, 2) + '\n', 'utf8');
 

@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Film, Heart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
-import { resolveMediaSrc } from '../data/memoriesData';
+import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
 import { EditorialImage } from './EditorialImage';
 
@@ -273,7 +273,7 @@ function DarkPolaroidCard({
           <>
             <video
               ref={videoRef}
-              src={resolveMediaSrc(item.path)}
+              src={getMediaUrl(item.path)}
               muted
               loop
               playsInline
@@ -473,7 +473,7 @@ export function SpecialDateSection({
               <motion.video
                 key={currentBgVideo.id}
                 ref={bgVideoRef}
-                src={resolveMediaSrc(currentBgVideo.path)}
+                src={getMediaUrl(currentBgVideo.path)}
                 muted
                 playsInline
                 autoPlay
@@ -580,7 +580,7 @@ export function SpecialDateSection({
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             <video
               key={`mob-bg-${currentBgVideo.id}`}
-              src={resolveMediaSrc(currentBgVideo.path)}
+              src={getMediaUrl(currentBgVideo.path)}
               muted
               loop
               playsInline

@@ -1,0 +1,9 @@
+# Exclude heavy local raw & converted media files from Vercel uploads.
+# Production reads them from AWS S3 via VITE_CDN_BASE_URL while keeping
+# src/data/memoriesManifest.json tracked for all auto-extracted dates & times.
+public/memories/
+public/memories
+.env
+.env.local
+.DS_Store
+

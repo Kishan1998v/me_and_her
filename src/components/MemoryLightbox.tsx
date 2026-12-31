@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
-import { resolveMediaSrc } from '../data/memoriesData';
+import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
 
 interface MemoryLightboxProps {
@@ -223,7 +223,7 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
                   <div className="relative overflow-hidden rounded-lg border border-[#D98A9C]/25 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.75)]">
                     <video
                       ref={videoRef}
-                      src={resolveMediaSrc(current.path)}
+                      src={getMediaUrl(current.path)}
                       autoPlay
                       loop
                       muted={videoMuted}
@@ -246,7 +246,7 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
                   </div>
                 ) : !imgError ? (
                   <img
-                    src={resolveMediaSrc(current.path)}
+                    src={getMediaUrl(current.path)}
                     alt={current.description || `${current.dateLabel} memory`}
                     decoding="async"
                     onError={() => setImgError(true)}
@@ -342,7 +342,7 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
                         </div>
                       ) : (
                         <img
-                          src={resolveMediaSrc(item.path)}
+                          src={getMediaUrl(item.path)}
                           alt=""
                           loading="lazy"
                           className="h-full w-full object-cover"
