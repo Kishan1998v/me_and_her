@@ -1,0 +1,391 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #fff5f7;
+  --color-ivory-deep: #fce9ee;
+  --color-ivory-card: #fffbfc;
+  --color-ink: #2b1419;
+  --color-ink-soft: #5a333b;
+  --color-ink-muted: #8c646d;
+  --color-crimson: #c83e59;
+  --color-crimson-deep: #9e2941;
+  --color-crimson-soft: #f0bcc7;
+  --color-rosegold: #d98a9c;
+  --color-rosegold-light: #f2ccd4;
+  --color-gold: #d4af37;
+  --color-gold-light: #edd47c;
+  --color-gold-dark: #a6841f;
+
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-script: "Great Vibes", "Cormorant Garamond", cursive;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #fff5f7;
+    color: #2b1419;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  body {
+    background-color: #fff5f7;
+    color: #2b1419;
+    overflow-x: clip;
+    max-width: 100%;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    overflow-x: clip;
+    width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  .font-script {
+    font-family: var(--font-script);
+    font-weight: 400;
+  }
+}
+
+/* Subtle blush-silk paper grain overlay */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.036;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Romantic blush crimson & champagne ambient vignette */
+.warm-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 84% 58% at 50% 0%, rgba(200, 62, 89, 0.095), transparent 68%),
+    radial-gradient(ellipse 74% 56% at 50% 100%, rgba(212, 175, 55, 0.08), transparent 66%),
+    radial-gradient(circle at 50% 50%, transparent 52%, rgba(43, 20, 25, 0.04) 100%);
+}
+
+/* Editorial hairlines */
+.gold-rule {
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.72), rgba(200, 62, 89, 0.52), transparent);
+  height: 1px;
+}
+
+.gold-rule-left {
+  background: linear-gradient(90deg, rgba(200, 62, 89, 0.65), rgba(212, 175, 55, 0.55), transparent);
+  height: 1px;
+}
+
+/* Romantic crimson / rose-gold / champagne metallic text accent */
+.text-gold-foil {
+  background: linear-gradient(120deg, #9e2941 0%, #c83e59 38%, #d98a9c 68%, #c99e28 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  display: inline-block;
+}
+
+/* Editorial photo / video keepsake frame */
+.editorial-frame {
+  background: #fffbfc;
+  box-shadow:
+    0 20px 54px -26px rgba(43, 20, 25, 0.18),
+    0 6px 18px -10px rgba(200, 62, 89, 0.2),
+    inset 0 0 0 1px rgba(217, 138, 156, 0.28);
+}
+
+/* Special Engagement centerpiece frame glow (November 29, 2026) */
+.engagement-frame {
+  background: linear-gradient(180deg, #fffdf9 0%, #fff0f3 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(212, 175, 55, 0.8),
+    0 0 0 6px rgba(217, 138, 156, 0.2),
+    0 0 48px -4px rgba(200, 62, 89, 0.3),
+    0 26px 64px -24px rgba(212, 175, 55, 0.36);
+}
+
+@keyframes engagementShimmer {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1.5px rgba(212, 175, 55, 0.9),
+      0 0 0 5px rgba(200, 62, 89, 0.18),
+      0 0 24px -2px rgba(212, 175, 55, 0.48);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1.5px rgba(237, 212, 124, 0.98),
+      0 0 0 8px rgba(200, 62, 89, 0.24),
+      0 0 36px 2px rgba(200, 62, 89, 0.42);
+  }
+}
+
+.engagement-day-glow {
+  animation: engagementShimmer 2.8s ease-in-out infinite;
+}
+
+/* Sealed frosted blush-silk glass vault effect */
+.vault-frosted {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 245, 247, 0.78) 0%,
+    rgba(249, 222, 229, 0.65) 55%,
+    rgba(252, 236, 240, 0.72) 100%
+  );
+  backdrop-filter: blur(18px) saturate(0.95);
+  -webkit-backdrop-filter: blur(18px) saturate(0.95);
+}
+
+/* Sculpted crimson-and-gold wax seal finish */
+.wax-seal {
+  background: radial-gradient(circle at 34% 28%, #f0d788 0%, #d4af37 36%, #b28722 76%, #855e10 100%);
+  box-shadow:
+    0 14px 32px -8px rgba(158, 41, 65, 0.42),
+    0 6px 20px -4px rgba(212, 175, 55, 0.42),
+    inset 0 2px 4px rgba(255, 248, 224, 0.62),
+    inset 0 -4px 8px rgba(96, 65, 16, 0.45);
+}
+
+.wax-seal::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 246, 220, 0.58);
+  box-shadow: inset 0 1px 4px rgba(96, 65, 16, 0.35);
+}
+
+.wax-seal-crimson {
+  background: radial-gradient(circle at 32% 28%, #e46981 0%, #c83e59 42%, #9e2941 82%, #741a2d 100%);
+  box-shadow:
+    0 14px 34px -8px rgba(158, 41, 65, 0.56),
+    0 6px 22px -6px rgba(212, 175, 55, 0.45),
+    inset 0 2px 5px rgba(255, 225, 232, 0.5),
+    inset 0 -4px 8px rgba(74, 16, 28, 0.48);
+}
+
+.wax-seal-crimson::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  border: 1px solid rgba(237, 212, 124, 0.62);
+  box-shadow: inset 0 1px 4px rgba(74, 16, 28, 0.35);
+}
+
+/* Heart pulse glow for selected song card */
+@keyframes heartBeatGlow {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(200, 62, 89, 0.35), 0 18px 44px -18px rgba(200, 62, 89, 0.32);
+  }
+  50% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 6px rgba(200, 62, 89, 0.12), 0 22px 50px -14px rgba(212, 175, 55, 0.36);
+  }
+}
+
+.song-active-glow {
+  animation: heartBeatGlow 2.4s ease-in-out infinite;
+}
+
+/* Gentle pulsing ring for milestone calendar dates */
+@keyframes goldPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.milestone-pulse {
+  animation: goldPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.milestone-pulse-fast {
+  animation: goldPulse 2.0s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Ambient heart equalizer bars */
+@keyframes eqBar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: eqBar 1.05s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: eqBar 0.8s ease-in-out 0.15s infinite;
+}
+.eq-bar-3 {
+  animation: eqBar 1.15s ease-in-out 0.3s infinite;
+}
+.eq-bar-4 {
+  animation: eqBar 0.9s ease-in-out 0.45s infinite;
+}
+
+/* Heartbeat micro-pulse */
+@keyframes tinyBeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.22);
+  }
+  40% {
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(1.16);
+  }
+}
+
+.heart-pulse {
+  animation: tinyBeat 1.8s ease-in-out infinite;
+}
+
+/* Envelope 3D perspective */
+.envelope-stage {
+  perspective: 1400px;
+}
+
+.envelope-flap {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+}
+
+/* Textured blush-silk letter sheet */
+.letter-sheet {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 253, 0.98) 0%,
+    rgba(255, 243, 246, 0.98) 100%
+  );
+  box-shadow:
+    0 32px 84px -26px rgba(43, 20, 25, 0.25),
+    0 10px 30px -12px rgba(200, 62, 89, 0.24),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.35);
+}
+
+/* Subtle vertical scroll shimmer */
+@keyframes scrollDrop {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.scroll-drop {
+  animation: scrollDrop 2.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* Subtle wrong-answer shake */
+@keyframes gentleShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.animate-shake {
+  animation: gentleShake 0.42s ease-in-out;
+}
+
+/* Custom sleek volume slider */
+input[type="range"].love-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(200, 62, 89, 0.55), rgba(212, 175, 55, 0.55));
+  outline: none;
+}
+
+input[type="range"].love-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #c83e59;
+  border: 1.5px solid #fff5f7;
+  box-shadow: 0 1px 6px rgba(158, 41, 65, 0.45);
+  cursor: pointer;
+}
+
+input[type="range"].love-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #c83e59;
+  border: 1.5px solid #fff5f7;
+  box-shadow: 0 1px 6px rgba(158, 41, 65, 0.45);
+  cursor: pointer;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

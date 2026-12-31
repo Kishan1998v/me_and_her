@@ -1,0 +1,157 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowDown, Heart } from 'lucide-react';
+import { STORY_DATA } from '../data/storyData';
+import { HeartDivider } from '../components/HeartDivider';
+
+gsap.registerPlugin(ScrollTrigger);
+
+interface PrologueSceneProps {
+  onBegin: () => void;
+}
+
+export function PrologueScene({ onBegin }: PrologueSceneProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const topLineRef = useRef<HTMLSpanElement | null>(null);
+  const bottomLineRef = useRef<HTMLSpanElement | null>(null);
+  const metaRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const ctx = gsap.context(() => {
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReduced) {
+        gsap.set('.prologue-reveal', { opacity: 1, y: 0 });
+      } else {
+        const introTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        introTl
+          .from('.prologue-eyebrow', { opacity: 0, y: 12, duration: 0.65 })
+          .from('.prologue-script', { opacity: 0, y: 16, duration: 0.72 }, '-=0.4')
+          .from(
+            '.prologue-headline-line',
+            {
+              y: 34,
+              opacity: 0,
+              duration: 0.85,
+              stagger: 0.16,
+            },
+            '-=0.45'
+          )
+          .from('.prologue-fade', { opacity: 0, y: 16, duration: 0.65, stagger: 0.09 }, '-=0.45');
+      }
+
+      if (!prefersReduced) {
+        const scrubTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.35,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        scrubTl
+          .to(topLineRef.current, { xPercent: -6, y: -34, opacity: 0, ease: 'none' }, 0)
+          .to(bottomLineRef.current, { xPercent: 6, y: 26, opacity: 0, ease: 'none' }, 0)
+          .to(metaRef.current, { opacity: 0, y: 22, ease: 'none' }, 0);
+      }
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
+
+  const { prologue, couple } = STORY_DATA;
+
+  return (
+    <section
+      id="act-prologue"
+      ref={sectionRef}
+      aria-label="Act I: Prologue"
+      className="relative z-10 flex min-h-svh w-full flex-col items-center justify-center overflow-hidden px-6 pb-20 pt-24 text-center md:px-12"
+    >
+      {/* Subtle corner registration marks (safely padded from HUD) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-24 hidden justify-between text-[10px] uppercase tracking-[0.26em] text-[#8C646D]/70 md:inset-x-10 md:flex"
+      >
+        <span>{couple.monogram}</span>
+        <span>{prologue.dateStamp}</span>
+      </div>
+
+      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center">
+        {/* Soft blush & champagne radial glow behind typography */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-x-10 -top-12 bottom-0 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(200,62,89,0.1),rgba(212,175,55,0.06)_48%,transparent_72%)] blur-2xl"
+        />
+
+        <div className="prologue-eyebrow prologue-reveal relative mb-5 flex items-center gap-2.5 text-[10px] font-medium uppercase tracking-[0.3em] text-[#9E2941] md:text-[11px]">
+          <Heart className="h-3 w-3 fill-[#C83E59]/75 text-[#C83E59]" />
+          <span>{prologue.eyebrow}</span>
+          <Heart className="h-3 w-3 fill-[#C83E59]/75 text-[#C83E59]" />
+        </div>
+
+        <p className="prologue-script prologue-reveal relative mb-4 font-script text-[clamp(2.6rem,5.2vw,4.3rem)] leading-tight text-[#C83E59]">
+          {couple.displayNames}
+        </p>
+
+        {/* Clean, crisp two-line headline — zero overlapping characters in Safari/Chrome! */}
+        <h1 className="relative flex w-full flex-col items-center font-serif text-[clamp(2.35rem,5.6vw,4.9rem)] font-light leading-[1.12] tracking-[-0.015em] text-[#2B1419]">
+          <span
+            ref={topLineRef}
+            className="prologue-headline-line prologue-reveal block px-2 pb-1 text-balance"
+          >
+            {prologue.headlineLine1}
+          </span>
+          <span
+            ref={bottomLineRef}
+            className="prologue-headline-line prologue-reveal mt-1 block px-2 pb-2 font-normal italic text-gold-foil text-balance"
+          >
+            {prologue.headlineLine2}
+          </span>
+        </h1>
+
+        <div ref={metaRef} className="relative mt-7 flex flex-col items-center">
+          <HeartDivider className="prologue-fade prologue-reveal mb-7" size="md" />
+
+          <p className="prologue-fade prologue-reveal max-w-xl text-sm font-light leading-relaxed text-[#5A333B] md:text-[15px]">
+            {prologue.subtitle}
+          </p>
+
+          <div className="prologue-fade prologue-reveal mt-9 flex flex-col items-center gap-3">
+            <button
+              type="button"
+              onClick={onBegin}
+              className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-[#D4AF37]/80 bg-gradient-to-r from-[#C83E59] to-[#9E2941] px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.26em] text-[#FFF5F7] shadow-[0_18px_40px_-14px_rgba(200,62,89,0.55)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_22px_48px_-14px_rgba(212,175,55,0.52)]"
+            >
+              <Heart
+                className="h-3.5 w-3.5 fill-[#EDD47C] text-[#EDD47C] transition-transform duration-300 group-hover:scale-125"
+                strokeWidth={1.6}
+              />
+              <span>{prologue.ctaLabel}</span>
+              <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
+            </button>
+            <span className="text-[10px] uppercase tracking-[0.22em] text-[#8C646D]">
+              {prologue.ctaSubtext}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="prologue-fade prologue-reveal pointer-events-none absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 lg:flex"
+      >
+        <Heart className="heart-pulse h-3 w-3 fill-[#C83E59]/70 text-[#C83E59]" />
+        <div className="relative h-10 w-[1px] overflow-hidden bg-[#2B1419]/15">
+          <div className="scroll-drop absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#C83E59] to-[#D4AF37]" />
+        </div>
+      </div>
+    </section>
+  );
+}
