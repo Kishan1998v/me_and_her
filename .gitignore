@@ -34,3 +34,5 @@ Thumbs.db
 .idea/
 
 public/memories
+.vercel
+.env*
