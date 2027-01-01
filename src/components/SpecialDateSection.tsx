@@ -62,34 +62,34 @@ function WhiteLoveCanvas({ active }: { active: boolean }) {
       ctx.restore();
     };
 
-    const hearts = Array.from({ length: width < 768 ? 14 : 24 }, () => ({
+    const hearts = Array.from({ length: width < 768 ? 16 : 28 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vy: -(0.28 + Math.random() * 0.42),
-      vx: (Math.random() - 0.5) * 0.22,
-      size: 4 + Math.random() * 8,
-      alpha: 0.16 + Math.random() * 0.28,
+      vy: -(0.32 + Math.random() * 0.45),
+      vx: (Math.random() - 0.5) * 0.24,
+      size: 4.5 + Math.random() * 8.5,
+      alpha: 0.24 + Math.random() * 0.34,
       rot: (Math.random() - 0.5) * 0.7,
       vRot: (Math.random() - 0.5) * 0.008,
       phase: Math.random() * Math.PI * 2,
     }));
 
-    const pearls = Array.from({ length: width < 768 ? 18 : 30 }, () => ({
+    const pearls = Array.from({ length: width < 768 ? 18 : 34 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.6,
-      alpha: 0.2 + Math.random() * 0.45,
+      r: 0.9 + Math.random() * 1.7,
+      alpha: 0.28 + Math.random() * 0.5,
       phase: Math.random() * Math.PI * 2,
       speed: 0.015 + Math.random() * 0.02,
     }));
 
-    const whispers = Array.from({ length: width < 768 ? 4 : 7 }, (_, i) => ({
+    const whispers = Array.from({ length: width < 768 ? 5 : 9 }, (_, i) => ({
       text: WHITE_WORDS[i % WHITE_WORDS.length],
       x: Math.random() * width,
       y: Math.random() * height,
-      vy: -(0.16 + Math.random() * 0.2),
-      size: 22 + Math.random() * 16,
-      alpha: 0.08 + Math.random() * 0.09,
+      vy: -(0.18 + Math.random() * 0.22),
+      size: 24 + Math.random() * 18,
+      alpha: 0.14 + Math.random() * 0.12,
       phase: Math.random() * Math.PI * 2,
     }));
 
@@ -367,9 +367,11 @@ export function SpecialDateSection({
       (entries) => {
         entries.forEach((entry) => setNearView(entry.isIntersecting));
       },
-      { rootMargin: '650px 0px', threshold: 0.01 }
+      { rootMargin: '700px 0px', threshold: 0 }
     );
 
+    // IMPORTANT: threshold MUST be 0 on a tall GSAP-pinned section!
+    // (threshold: 0.12 on a 7000px pin-spacer never becomes true on a laptop screen!)
     const activeIo = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -377,7 +379,7 @@ export function SpecialDateSection({
           onDarkModeChange?.(entry.isIntersecting);
         });
       },
-      { threshold: 0.12 }
+      { rootMargin: '80px 0px', threshold: 0 }
     );
 
     nearIo.observe(el);
@@ -392,8 +394,12 @@ export function SpecialDateSection({
   useEffect(() => {
     const v = bgVideoRef.current;
     if (!v) return;
-    if (inView) v.play().catch(() => {});
-    else v.pause();
+    if (inView) {
+      v.muted = true;
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
   }, [inView, currentBgVideo?.id, nearView]);
 
   useEffect(() => {
@@ -405,7 +411,7 @@ export function SpecialDateSection({
 
     mm.add('(min-width: 768px)', () => {
       const getScrollAmount = () => Math.max(0, track.scrollWidth - window.innerWidth + 180);
-      const getEndDistance = () => `+=${Math.max(getScrollAmount() * 1.2, 520)}`;
+      const getEndDistance = () => `+=${Math.max(getScrollAmount(), 480)}`;
 
       const tween = gsap.to(track, {
         x: () => -getScrollAmount(),
@@ -416,7 +422,7 @@ export function SpecialDateSection({
           start: 'top top',
           end: getEndDistance,
           pin: true,
-          scrub: 0.9,
+          scrub: 0.5,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
@@ -474,21 +480,39 @@ export function SpecialDateSection({
       aria-label="Special Date: September 14, 2026"
       className="relative z-10 w-full bg-[#0E0509] text-white"
     >
+      {/* Long cinematic light → dusk → midnight entry curtain so arrival feels dramatic */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-28 bg-gradient-to-b from-[#EDE0E4] via-[#4A2630]/55 to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-28 bg-gradient-to-t from-[#EDE0E4] via-[#4A2630]/55 to-transparent"
-      />
+        className="relative z-[5] flex h-[48svh] w-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#EDE0E4_0%,#C8AAB5_22%,#7A5260_48%,#351722_74%,#0B0407_100%)] px-6 text-center"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <span className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.34em] text-white/85 drop-shadow-sm">
+            <Sparkles className="h-3 w-3 text-white/90" />
+            <span>September 14, 2026</span>
+            <Sparkles className="h-3 w-3 text-white/90" />
+          </span>
+          <p className="font-script text-[clamp(2.2rem,4.5vw,3.8rem)] leading-tight text-white/95 drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)]">
+            As evening turned into magic…
+          </p>
+          <span className="h-12 w-[1px] bg-gradient-to-b from-white/75 to-transparent" />
+        </div>
+      </div>
 
       {/* ---------------- DESKTOP PINNED 100VH DARK CINEMA REEL ---------------- */}
       <div
         ref={desktopPinRef}
         className="relative hidden h-svh w-full flex-col justify-center overflow-hidden bg-gradient-to-br from-[#0B0407] via-[#170910] to-[#0D0508] md:flex"
       >
-        {/* Ambient background video ONLY mounts when user scrolls near Sep 14 (saves ~60-120MB on first load!) */}
+        {/* Soft inner top/bottom blend inside pinned frame */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-20 bg-gradient-to-b from-[#0B0407] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-20 bg-gradient-to-t from-[#0D0508] to-transparent"
+        />
+        {/* Ambient background video ONLY mounts when user scrolls near Sep 14 */}
         {nearView && currentBgVideo && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             <video
@@ -498,11 +522,15 @@ export function SpecialDateSection({
               muted
               playsInline
               autoPlay
-              preload="metadata"
+              loop={videos.length <= 1}
+              preload="auto"
+              onCanPlay={(e) => {
+                if (inView) e.currentTarget.play().catch(() => {});
+              }}
               onEnded={() => setBgVidIdx((prev) => (prev + 1) % videos.length)}
-              className="h-full w-full object-cover opacity-42 brightness-90"
+              className="h-full w-full object-cover opacity-48 brightness-95"
             />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,8,14,0.38)_0%,rgba(10,4,7,0.85)_82%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,8,14,0.34)_0%,rgba(10,4,7,0.82)_82%)]" />
           </div>
         )}
 
@@ -663,6 +691,19 @@ export function SpecialDateSection({
             onNavigate={onNavigateMonth}
             tone="dark"
           />
+        </div>
+      </div>
+
+      {/* Long cinematic midnight → dusk → blush exit curtain back into light months */}
+      <div
+        aria-hidden="true"
+        className="relative z-[5] flex h-[40svh] w-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#0D0508_0%,#351722_28%,#7A5260_56%,#C8AAB5_80%,#EDE0E4_100%)] px-6 text-center"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <span className="h-10 w-[1px] bg-gradient-to-b from-transparent to-white/75" />
+          <p className="font-script text-[clamp(2rem,4vw,3.2rem)] leading-tight text-white/90 drop-shadow-[0_4px_20px_rgba(255,255,255,0.22)]">
+            Into the next chapter…
+          </p>
         </div>
       </div>
     </section>

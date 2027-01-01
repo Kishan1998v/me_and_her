@@ -80,9 +80,9 @@ export function useSmoothScroll() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const lenis = new Lenis({
-      duration: prefersReduced ? 0.45 : 1.2,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.15,
+      duration: prefersReduced ? 0.4 : 0.95,
+      wheelMultiplier: 1.15,
+      touchMultiplier: 1.35,
       smoothWheel: !prefersReduced,
       easing: (t) => 1 - Math.pow(1 - t, 3),
     });
@@ -115,7 +115,7 @@ export function useSmoothScroll() {
     window.addEventListener('touchstart', onUserScroll, { passive: true });
     window.addEventListener('keydown', onUserKey);
 
-    // Gentle romantic Auto-Glide loop (~0.52px / frame synced with Lenis)
+    // Balanced medium Auto-Glide loop (~0.7px / frame synced with Lenis)
     let glideRaf = 0;
     const glideStep = () => {
       if (
@@ -128,7 +128,7 @@ export function useSmoothScroll() {
         const l = lenisRef.current;
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         if (l.scroll < maxScroll - 2) {
-          l.scrollTo(l.scroll + 0.52, { immediate: true });
+          l.scrollTo(l.scroll + 0.7, { immediate: true });
           ScrollTrigger.update();
         } else {
           setAutoGlideEnabled(false);
@@ -166,7 +166,7 @@ export function useSmoothScroll() {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(el, {
         offset,
-        duration: 1.25,
+        duration: 1.0,
         easing: (t) => 1 - Math.pow(1 - t, 3),
       });
     } else {

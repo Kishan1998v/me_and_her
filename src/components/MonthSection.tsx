@@ -339,14 +339,14 @@ export function MonthSection({
           if (!entry.isIntersecting) setIsActiveInView(false);
         });
       },
-      { rootMargin: '700px 0px', threshold: 0.01 }
+      { rootMargin: '700px 0px', threshold: 0 }
     );
 
     const activeIo = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => setIsActiveInView(entry.isIntersecting));
       },
-      { threshold: 0.15 }
+      { threshold: 0 }
     );
 
     io.observe(el);
@@ -382,7 +382,7 @@ export function MonthSection({
 
     mm.add('(min-width: 768px)', () => {
       const getScrollAmount = () => Math.max(0, track.scrollWidth - window.innerWidth + 180);
-      const getEndDistance = () => `+=${Math.max(getScrollAmount() * 1.2, 520)}`;
+      const getEndDistance = () => `+=${Math.max(getScrollAmount(), 480)}`;
 
       const tween = gsap.to(track, {
         x: () => -getScrollAmount(),
@@ -393,7 +393,7 @@ export function MonthSection({
           start: 'top top',
           end: getEndDistance,
           pin: true,
-          scrub: 0.9,
+          scrub: 0.5,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
