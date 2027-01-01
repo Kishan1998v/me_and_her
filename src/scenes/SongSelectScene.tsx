@@ -13,8 +13,9 @@ import {
 import { HeartDivider } from '../components/HeartDivider';
 
 interface SongSelectSceneProps {
-  onContinue: () => void;
+  onContinue: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onHeartBurst: (clientX: number, clientY: number) => void;
+  isGated?: boolean;
 }
 
 const CARD_GRADIENTS = [
@@ -22,6 +23,7 @@ const CARD_GRADIENTS = [
   'from-[#D4AF37]/25 via-[#FCF1D2]/70 to-[#FFF5F7]',
   'from-[#D98A9C]/28 via-[#F8E2E7]/75 to-[#FFF5F7]',
   'from-[#E9A3B2]/28 via-[#FDE6EC]/75 to-[#FFF5F7]',
+  'from-[#C83E59]/20 via-[#F5DEC8]/70 to-[#FFF5F7]',
 ];
 
 function YouTubeTrackCard({
@@ -193,13 +195,44 @@ function YouTubeTrackCard({
   );
 }
 
-export function SongSelectScene({ onContinue, onHeartBurst }: SongSelectSceneProps) {
+export function SongSelectScene({
+  onContinue,
+  onHeartBurst,
+  isGated = false,
+}: SongSelectSceneProps) {
   const { songs, currentIndex, isPlaying, hasChosenSong, embedError, selectSong, togglePlay } =
     useMusic();
+  const [nudgeKey, setNudgeKey] = useState(0);
+  const [showPickHint, setShowPickHint] = useState(false);
+
+  // If she tries to scroll past Act II before selecting a song & pressing Continue, show a gentle hint
+  useEffect(() => {
+    if (!isGated) {
+      setShowPickHint(false);
+      return;
+    }
+
+    let lastNudge = 0;
+    const onAttemptScroll = () => {
+      const now = Date.now();
+      if (now - lastNudge < 1200) return;
+      lastNudge = now;
+      setShowPickHint(true);
+      setNudgeKey((k) => k + 1);
+    };
+
+    window.addEventListener('wheel', onAttemptScroll, { passive: true });
+    window.addEventListener('touchmove', onAttemptScroll, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', onAttemptScroll);
+      window.removeEventListener('touchmove', onAttemptScroll);
+    };
+  }, [isGated]);
 
   const handleCardSelect = (idx: number, e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     onHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    setShowPickHint(false);
 
     if (hasChosenSong && currentIndex === idx) {
       togglePlay();
@@ -208,13 +241,22 @@ export function SongSelectScene({ onContinue, onHeartBurst }: SongSelectScenePro
     }
   };
 
+  const handleContinueClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (isGated && !hasChosenSong) {
+      setShowPickHint(true);
+      setNudgeKey((k) => k + 1);
+      return;
+    }
+    onContinue(e);
+  };
+
   return (
     <section
       id="act-soundtrack"
       aria-label="Act II: Our Soundtrack"
       className="relative z-10 flex min-h-svh w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-transparent via-[#FCE9EE]/50 to-transparent px-6 py-24 md:px-12 md:py-28"
     >
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto w-full max-w-6xl">
         <div className="mx-auto max-w-2xl text-center">
           <div className="song-reveal mb-4 inline-flex items-center gap-2 rounded-full border border-[#D98A9C]/45 bg-[#FFFBFC]/80 px-4 py-1.5 text-[10px] font-medium uppercase tracking-[0.28em] text-[#9E2941] backdrop-blur-sm">
             <Music className="h-3 w-3 text-[#C83E59]" strokeWidth={1.7} />
@@ -232,8 +274,8 @@ export function SongSelectScene({ onContinue, onHeartBurst }: SongSelectScenePro
           <HeartDivider className="song-reveal mt-6" size="md" />
         </div>
 
-        {/* 4 YouTube Music Cards */}
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        {/* 5 YouTube Music Cards */}
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {songs.map((song, idx) => {
             const isSelected = hasChosenSong && currentIndex === idx;
             const isThisPlaying = isSelected && isPlaying;
@@ -257,23 +299,49 @@ export function SongSelectScene({ onContinue, onHeartBurst }: SongSelectScenePro
         )}
 
         <div className="mt-12 flex flex-col items-center justify-center gap-3 text-center">
-          <button
-            type="button"
-            onClick={onContinue}
-            className={`group inline-flex items-center gap-3 rounded-full border px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.26em] transition-all duration-500 ${
-              hasChosenSong
-                ? 'translate-y-0 border-[#C83E59] bg-gradient-to-r from-[#C83E59] to-[#9E2941] text-[#FFF5F7] opacity-100 shadow-[0_16px_38px_-14px_rgba(200,62,89,0.55)] hover:scale-[1.03]'
-                : 'border-[#D98A9C]/55 bg-[#FFFBFC]/80 text-[#5A333B] opacity-90 hover:border-[#C83E59] hover:text-[#2B1419]'
+          <div key={nudgeKey} className={`relative inline-flex ${showPickHint ? 'animate-shake' : ''}`}>
+            {hasChosenSong && (
+              <span
+                aria-hidden="true"
+                className="cta-halo-ring pointer-events-none absolute inset-0 rounded-full border border-[#D4AF37]/80"
+              />
+            )}
+            <button
+              type="button"
+              onClick={handleContinueClick}
+              aria-disabled={isGated && !hasChosenSong}
+              className={`group relative inline-flex items-center gap-3 overflow-hidden rounded-full border px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.26em] transition-all duration-500 ${
+                hasChosenSong
+                  ? 'cta-inviting cursor-pointer border-[#EDD47C]/85 bg-gradient-to-r from-[#C83E59] via-[#B4324C] to-[#9E2941] text-[#FFF5F7] opacity-100 hover:scale-[1.05] active:scale-[0.97]'
+                  : 'cursor-pointer border-[#D98A9C]/55 bg-[#FFFBFC]/75 text-[#8C646D] opacity-80 hover:border-[#C83E59]/70'
+              }`}
+            >
+              {hasChosenSong && (
+                <span
+                  aria-hidden="true"
+                  className="cta-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                />
+              )}
+              <Heart
+                className={`relative h-3.5 w-3.5 ${
+                  hasChosenSong ? 'fill-[#EDD47C] text-[#EDD47C]' : 'text-[#C83E59]/65'
+                }`}
+                strokeWidth={1.6}
+              />
+              <span className="relative">{STORY_DATA.soundtrack.continueLabel}</span>
+              <ArrowDown className="relative h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
+            </button>
+          </div>
+          <span
+            className={`text-[10px] uppercase tracking-[0.22em] transition-colors duration-300 ${
+              showPickHint && !hasChosenSong ? 'font-medium text-[#C83E59]' : 'text-[#8C646D]'
             }`}
           >
-            <Heart className="h-3.5 w-3.5 fill-current text-[#EDD47C]" strokeWidth={1.6} />
-            <span>{STORY_DATA.soundtrack.continueLabel}</span>
-            <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
-          </button>
-          <span className="text-[10px] uppercase tracking-[0.22em] text-[#8C646D]">
             {hasChosenSong
-              ? 'Music keeps playing smoothly across all 6 chapters'
-              : 'Powered by YouTube Music · tap any track above'}
+              ? 'Tap Continue to unlock the full journey ♥'
+              : showPickHint
+                ? 'First, pick a song above to set our mood ♥'
+                : 'Choose a song above to unlock our story'}
           </span>
         </div>
       </div>

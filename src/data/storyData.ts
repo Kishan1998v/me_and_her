@@ -36,6 +36,8 @@ export interface PersonalQuestion {
   options?: string[];
   /** For 'options', exact option text; for 'freeText', case-insensitive hint keyword or empty to accept any heartfelt answer */
   correctAnswer: string;
+  /** Option label that playfully dodges away from the cursor on hover/tap */
+  runawayOption?: string;
   placeholder?: string;
   wrongHint: string;
   sweetRevealNote: string;
@@ -190,34 +192,42 @@ export const STORY_DATA: StoryData = {
   songs: [
     {
       id: 'yt-1',
-      title: 'Perfect',
-      artist: 'Ed Sheeran',
-      subtitle: 'Our slow-dance classic for forever',
-      ytUrl: 'https://music.youtube.com/watch?v=2Vv-BfVoq4g',
-      startTime: 22,
+      title: 'Timi Sangai',
+      artist: 'Apurva Tamang',
+      subtitle: 'With you, every moment feels like home',
+      ytUrl: 'https://youtu.be/Qaj2TceZGGU?si=B-7dMLQtHz-O_t26',
+      startTime: 0,
     },
     {
       id: 'yt-2',
-      title: 'All of Me',
-      artist: 'John Legend',
-      subtitle: 'Every note feels like November 29',
-      ytUrl: 'https://music.youtube.com/watch?v=450p7goxZqg',
+      title: 'Sano',
+      artist: 'Apurva Tamang',
+      subtitle: 'Sweet, quiet magic made just for us',
+      ytUrl: 'https://youtu.be/Zw74t0H7szo?si=2cDi1I-ZSjITTMFI',
       startTime: 0,
     },
     {
       id: 'yt-3',
-      title: 'A Thousand Years',
-      artist: 'Christina Perri',
-      subtitle: 'For every season that led us to yes',
-      ytUrl: 'https://youtu.be/rtOvBOTyX00',
+      title: 'Koi Mil Gaya',
+      artist: 'Udit Narayan & K.S. Chitra',
+      subtitle: 'The feeling of finally finding my person',
+      ytUrl: 'https://youtu.be/Foh01tG09Nk?si=0vxeL-jXjXxG3P9c',
       startTime: 0,
     },
     {
       id: 'yt-4',
-      title: 'Just the Way You Are',
-      artist: 'Bruno Mars',
-      subtitle: 'Our golden-hour drive song',
-      ytUrl: 'https://www.youtube.com/watch?v=LjhCEhWiKXk',
+      title: 'Timro Pratiksa',
+      artist: 'Shallum Lama',
+      subtitle: 'Every season that led us straight to yes',
+      ytUrl: 'https://youtu.be/0_sZlZn8aLY?si=VR--NXpem3U7tvPd',
+      startTime: 0,
+    },
+    {
+      id: 'yt-5',
+      title: 'Iraaday',
+      artist: 'Abdul Hannan & Rovalio',
+      subtitle: 'My heart’s favorite promise for forever',
+      ytUrl: 'https://youtu.be/Qwm6BSGrOq0?si=WFiuedShiJK1CpVs',
       startTime: 0,
     },
   ],
@@ -237,18 +247,19 @@ export const STORY_DATA: StoryData = {
     {
       id: 'pq-1',
       eyebrow: 'A Little Pause · Question I',
-      question: 'When you look at these early 2026 moments, what made you smile the most about us?',
+      question: 'Be honest, Dipti ji… what made you fall for me the most in 2026?',
       mode: 'options',
       options: [
-        'Our endless inside jokes & teasing',
-        'How easy & safe every silence felt',
-        'All the spontaneous little plans',
-        'Every single one of those together',
+        'Humorous, silly me 😄',
+        'Stupid me 🙈',
+        'Dumb me 🤡',
+        'Nothing',
       ],
-      correctAnswer: 'Every single one of those together',
-      wrongHint: 'You know my answer already — why pick just one when it was all of them?',
+      correctAnswer: '', // Any of the 3 cute versions of Kishan unlocks the note!
+      runawayOption: 'Nothing',
+      wrongHint: 'Nice try — Kishan permanently disabled that button 😉',
       sweetRevealNote:
-        'From January onward, loving you felt less like trying and more like finally coming home. Every single laugh in those photos is still my favorite sound, Dipti.',
+        'Haha, thank you for loving all three versions of me — the silly me, the stupid me, and the dumb me. Every laugh in these photos is proof that you’re stuck with this idiot forever, Dipti!',
     },
     {
       id: 'pq-2',

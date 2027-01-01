@@ -12,6 +12,7 @@ interface StoryHudProps {
   onToggleAutoGlide: () => void;
   coupleLabel?: string;
   isModalOpen?: boolean;
+  navLocked?: boolean;
 }
 
 const CHAPTERS: { act: StoryAct; numeral: string; title: string; sectionId: string }[] = [
@@ -33,6 +34,7 @@ export function StoryHud({
   onToggleAutoGlide,
   coupleLabel = STORY_DATA.couple.hudTitle,
   isModalOpen = false,
+  navLocked = false,
 }: StoryHudProps) {
   const current = CHAPTERS[activeAct] ?? CHAPTERS[0];
   const { currentSong, isPlaying, volume, isDucked, togglePlay, nextSong, prevSong, setVolume } =
@@ -101,6 +103,7 @@ export function StoryHud({
   }, [isModalOpen]);
 
   const hideBrand = scrolledDown || activeAct > 0 || isModalOpen;
+  const hideNav = isModalOpen || navLocked;
 
   return (
     <>
@@ -144,8 +147,8 @@ export function StoryHud({
 
         {/* Right Controls: 2 calm circles that smoothly unfurl via CSS grid-template-columns (zero snap!) */}
         <div
-          className={`flex shrink-0 items-center gap-2.5 ${
-            isModalOpen ? 'pointer-events-none' : 'pointer-events-auto'
+          className={`flex shrink-0 items-center gap-2.5 transition-opacity duration-500 ${
+            hideNav ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100'
           }`}
         >
           {/* Circle 1: Auto-Glide Toggle */}
@@ -333,12 +336,12 @@ export function StoryHud({
         </div>
       </header>
 
-      {/* Desktop 6-stage vertical Roman-numeral chapter rail (hidden when lightbox is open) */}
+      {/* Desktop 6-stage vertical Roman-numeral chapter rail (hidden when lightbox or intro gate is active) */}
       <nav
         aria-label="Story chapters"
-        aria-hidden={isModalOpen || undefined}
+        aria-hidden={hideNav || undefined}
         className={`fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-end transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:right-7 lg:flex ${
-          isModalOpen ? 'pointer-events-none translate-x-6 opacity-0' : 'opacity-100'
+          hideNav ? 'pointer-events-none translate-x-6 opacity-0' : 'opacity-100'
         }`}
       >
         <div className="relative flex flex-col items-center gap-3.5 py-1">
@@ -398,12 +401,12 @@ export function StoryHud({
         </div>
       </nav>
 
-      {/* Mobile bottom floating 6-stage Roman numeral pill (hidden when lightbox is open) */}
+      {/* Mobile bottom floating 6-stage Roman numeral pill (hidden when lightbox or intro gate is active) */}
       <nav
         aria-label="Story chapters"
-        aria-hidden={isModalOpen || undefined}
+        aria-hidden={hideNav || undefined}
         className={`fixed bottom-3.5 left-1/2 z-40 flex max-w-[95vw] -translate-x-1/2 items-center gap-0.5 rounded-full border border-[#D98A9C]/45 bg-[#FFFBFC]/90 px-2 py-1.5 backdrop-blur-md shadow-[0_10px_28px_-12px_rgba(43,20,25,0.22)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden ${
-          isModalOpen ? 'pointer-events-none translate-y-6 opacity-0' : 'opacity-100'
+          hideNav ? 'pointer-events-none translate-y-6 opacity-0' : 'opacity-100'
         }`}
       >
         {CHAPTERS.map((chapter) => {

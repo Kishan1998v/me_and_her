@@ -47,6 +47,14 @@ function fireHeartConfetti(originX = 0.5, originY = 0.55) {
   }
 }
 
+const RUNAWAY_TAUNTS = [
+  'Hehe nope! 😝',
+  'Nice try, Dipti ji! 🙈',
+  'Option not allowed! 😂',
+  'Catch me if you can! 💨',
+  'Kishan removed this choice 😉',
+];
+
 /** Full-viewport romantic interlude section between months */
 function QuestionInterlude({
   question,
@@ -62,6 +70,43 @@ function QuestionInterlude({
   const [freeInput, setFreeInput] = useState('');
   const [answered, setAnswered] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
+  const [runawayOffset, setRunawayOffset] = useState({ x: 0, y: 0 });
+  const [runawayCount, setRunawayCount] = useState(0);
+
+  const dodgeButton = (btn: HTMLElement, pointerX?: number, pointerY?: number) => {
+    const rect = btn.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    // Push directly opposite the cursor position so it genuinely runs away from pointer
+    let dirX = pointerX !== undefined ? cx - pointerX : Math.random() - 0.5;
+    let dirY = pointerY !== undefined ? cy - pointerY : Math.random() - 0.5;
+    const len = Math.hypot(dirX, dirY);
+    if (len < 1) {
+      dirX = Math.random() > 0.5 ? 1 : -1;
+      dirY = Math.random() > 0.5 ? 0.7 : -0.7;
+    } else {
+      dirX /= len;
+      dirY /= len;
+    }
+
+    const jumpX = dirX * (105 + Math.random() * 55) + (Math.random() - 0.5) * 70;
+    const jumpY = dirY * (60 + Math.random() * 45) + (Math.random() - 0.5) * 45;
+
+    setRunawayOffset((prev) => {
+      let nextX = Math.max(-170, Math.min(170, prev.x + jumpX));
+      let nextY = Math.max(-95, Math.min(95, prev.y + jumpY));
+
+      // If pinned against an edge, bounce cleanly across to the opposite side
+      if (Math.hypot(nextX - prev.x, nextY - prev.y) < 55) {
+        nextX = prev.x >= 0 ? -120 - Math.random() * 40 : 120 + Math.random() * 40;
+        nextY = prev.y >= 0 ? -65 - Math.random() * 25 : 65 + Math.random() * 25;
+      }
+
+      return { x: nextX, y: nextY };
+    });
+    setRunawayCount((c) => c + 1);
+  };
 
   const reveal = (triggerEl?: HTMLElement | null) => {
     setAnswered(true);
@@ -79,6 +124,11 @@ function QuestionInterlude({
 
   const handleOption = (opt: string, e: React.MouseEvent<HTMLButtonElement>) => {
     if (answered) return;
+    if (question.runawayOption && opt === question.runawayOption) {
+      e.preventDefault();
+      dodgeButton(e.currentTarget, e.clientX, e.clientY);
+      return;
+    }
     if (!question.correctAnswer || opt === question.correctAnswer) {
       reveal(e.currentTarget);
     } else {
@@ -118,7 +168,7 @@ function QuestionInterlude({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.3 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="letter-sheet relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#D4AF37]/50 p-8 text-center sm:p-12"
+        className="letter-sheet relative w-full max-w-2xl rounded-2xl border border-[#D4AF37]/50 p-8 text-center sm:p-12"
       >
         <div
           aria-hidden="true"
@@ -142,20 +192,44 @@ function QuestionInterlude({
                   selectedWrong ? 'animate-shake' : ''
                 }`}
               >
-                {question.options.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={(e) => handleOption(opt, e)}
-                    className={`rounded-xl border px-4 py-3 text-left text-[13px] transition-all duration-200 ${
-                      selectedWrong === opt
-                        ? 'border-[#C83E59] bg-[#C83E59]/12 text-[#2B1419]'
-                        : 'border-[#D98A9C]/45 bg-[#FFF5F7]/80 text-[#5A333B] hover:border-[#C83E59] hover:bg-[#FFFBFC] hover:text-[#2B1419]'
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
+                {question.options.map((opt) => {
+                  const isRunaway = question.runawayOption === opt;
+                  if (isRunaway) {
+                    return (
+                      <motion.button
+                        key={opt}
+                        type="button"
+                        animate={{ x: runawayOffset.x, y: runawayOffset.y }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                        onPointerEnter={(e) => dodgeButton(e.currentTarget, e.clientX, e.clientY)}
+                        onMouseEnter={(e) => dodgeButton(e.currentTarget, e.clientX, e.clientY)}
+                        onClick={(e) => handleOption(opt, e)}
+                        className="relative z-20 rounded-xl border border-dashed border-[#D98A9C]/70 bg-[#FFF5F7]/75 px-4 py-3 text-left text-[13px] text-[#8C646D] shadow-sm transition-colors hover:border-[#C83E59]/50"
+                      >
+                        {opt}
+                        {runawayCount > 0 && (
+                          <span className="ml-2 text-[11px] italic text-[#C83E59]">
+                            {RUNAWAY_TAUNTS[(runawayCount - 1) % RUNAWAY_TAUNTS.length]}
+                          </span>
+                        )}
+                      </motion.button>
+                    );
+                  }
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={(e) => handleOption(opt, e)}
+                      className={`cursor-pointer rounded-xl border px-4 py-3 text-left text-[13px] transition-all duration-200 ${
+                        selectedWrong === opt
+                          ? 'border-[#C83E59] bg-[#C83E59]/12 text-[#2B1419]'
+                          : 'border-[#D98A9C]/45 bg-[#FFF5F7]/80 text-[#5A333B] hover:-translate-y-0.5 hover:border-[#C83E59] hover:bg-[#FFFBFC] hover:text-[#2B1419] hover:shadow-md'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <form
@@ -202,6 +276,11 @@ function QuestionInterlude({
 
           {!answered && selectedWrong && (
             <p className="mt-4 font-serif text-base italic text-[#9E2941]">
+              {question.wrongHint}
+            </p>
+          )}
+          {!answered && !selectedWrong && runawayCount > 0 && question.runawayOption && (
+            <p className="mt-5 font-serif text-base italic text-[#9E2941]">
               {question.wrongHint}
             </p>
           )}

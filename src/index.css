@@ -456,3 +456,57 @@ input[type="range"].love-slider::-moz-range-thumb {
   animation-fill-mode: forwards;
   will-change: transform;
 }
+
+/* Interactive inviting CTA glow & shimmer sweep (Prologue & Soundtrack gates) */
+@keyframes ctaHalo {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.16, 1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.16, 1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes ctaShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes ctaBreathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 18px 40px -14px rgba(200, 62, 89, 0.56);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.028);
+    box-shadow: 0 24px 50px -12px rgba(212, 175, 55, 0.58), 0 12px 32px -10px rgba(200, 62, 89, 0.55);
+  }
+}
+
+.cta-inviting {
+  animation: ctaBreathe 2.4s ease-in-out infinite;
+}
+
+.cta-inviting:hover {
+  animation-play-state: paused;
+}
+
+.cta-halo-ring {
+  animation: ctaHalo 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cta-shimmer {
+  animation: ctaShimmerSweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

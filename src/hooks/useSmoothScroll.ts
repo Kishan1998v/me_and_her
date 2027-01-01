@@ -103,16 +103,41 @@ export function useSmoothScroll() {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
-    // Pause Auto-Glide on manual user wheel / touch / keyboard scroll
-    const onUserScroll = () => triggerManualPause(2500);
-    const onUserKey = (e: KeyboardEvent) => {
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', ' '].includes(e.key)) {
-        triggerManualPause(2500);
+    // Pause Auto-Glide on manual user wheel / touch / keyboard scroll,
+    // and hard-block manual scrolling when lockedRef is true (without overflow:hidden
+    // so programmatic Lenis glides to Act II & III always work cleanly!)
+    const isInsideDialog = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest('[role="dialog"]'));
+
+    const onUserWheel = (e: WheelEvent) => {
+      if (lockedRef.current) {
+        if (!isInsideDialog(e.target)) e.preventDefault();
+        return;
       }
+      triggerManualPause(2500);
+    };
+    const onUserTouchMove = (e: TouchEvent) => {
+      if (lockedRef.current) {
+        if (!isInsideDialog(e.target)) e.preventDefault();
+        return;
+      }
+      triggerManualPause(2500);
+    };
+    const onUserKey = (e: KeyboardEvent) => {
+      const isScrollKey = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', ' ', 'Home', 'End'].includes(e.key);
+      if (!isScrollKey) return;
+      if (lockedRef.current) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          e.preventDefault();
+        }
+        return;
+      }
+      triggerManualPause(2500);
     };
 
-    window.addEventListener('wheel', onUserScroll, { passive: true });
-    window.addEventListener('touchstart', onUserScroll, { passive: true });
+    window.addEventListener('wheel', onUserWheel, { passive: false });
+    window.addEventListener('touchmove', onUserTouchMove, { passive: false });
     window.addEventListener('keydown', onUserKey);
 
     // Balanced medium Auto-Glide loop (~0.7px / frame synced with Lenis)
@@ -149,8 +174,8 @@ export function useSmoothScroll() {
     return () => {
       window.cancelAnimationFrame(glideRaf);
       if (tempPauseTimerRef.current !== null) window.clearTimeout(tempPauseTimerRef.current);
-      window.removeEventListener('wheel', onUserScroll);
-      window.removeEventListener('touchstart', onUserScroll);
+      window.removeEventListener('wheel', onUserWheel);
+      window.removeEventListener('touchmove', onUserTouchMove);
       window.removeEventListener('keydown', onUserKey);
       lenis.off('scroll', handleScroll);
       gsap.ticker.remove(onTick);
@@ -159,20 +184,24 @@ export function useSmoothScroll() {
     };
   }, [triggerManualPause]);
 
-  const scrollToSection = useCallback((target: string | HTMLElement, offset = 0) => {
-    const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) return;
+  const scrollToSection = useCallback(
+    (target: string | HTMLElement, offset = 0, force = false) => {
+      const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
+      if (!el) return;
 
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, {
-        offset,
-        duration: 1.0,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-      });
-    } else {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(el, {
+          offset,
+          force,
+          duration: 1.0,
+          easing: (t) => 1 - Math.pow(1 - t, 3),
+        });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    []
+  );
 
   const lockScroll = useCallback((locked: boolean) => {
     lockedRef.current = locked;

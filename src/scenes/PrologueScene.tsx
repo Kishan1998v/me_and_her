@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, Heart } from 'lucide-react';
@@ -8,16 +8,47 @@ import { HeartDivider } from '../components/HeartDivider';
 gsap.registerPlugin(ScrollTrigger);
 
 interface PrologueSceneProps {
-  onBegin: () => void;
+  onBegin: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   introReady?: boolean;
+  isGated?: boolean;
 }
 
-export function PrologueScene({ onBegin, introReady = true }: PrologueSceneProps) {
+export function PrologueScene({
+  onBegin,
+  introReady = true,
+  isGated = false,
+}: PrologueSceneProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const topLineRef = useRef<HTMLSpanElement | null>(null);
   const bottomLineRef = useRef<HTMLSpanElement | null>(null);
   const metaRef = useRef<HTMLDivElement | null>(null);
   const hasPlayedIntroRef = useRef(false);
+  const [nudgeKey, setNudgeKey] = useState(0);
+  const [showTapHint, setShowTapHint] = useState(false);
+
+  // If she tries to scroll on Screen 1 while gated, playfully nudge the button!
+  useEffect(() => {
+    if (!introReady || !isGated) {
+      setShowTapHint(false);
+      return;
+    }
+
+    let lastNudge = 0;
+    const onAttemptScroll = () => {
+      const now = Date.now();
+      if (now - lastNudge < 1200) return;
+      lastNudge = now;
+      setShowTapHint(true);
+      setNudgeKey((k) => k + 1);
+    };
+
+    window.addEventListener('wheel', onAttemptScroll, { passive: true });
+    window.addEventListener('touchmove', onAttemptScroll, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', onAttemptScroll);
+      window.removeEventListener('touchmove', onAttemptScroll);
+    };
+  }, [introReady, isGated]);
 
   // Wait until the 2.5s neon heart preloader reveals the page, then play a silky staggered
   // entrance using explicit fromTo() so React's effect cleanup can never cancel start states!
@@ -163,34 +194,56 @@ export function PrologueScene({ onBegin, introReady = true }: PrologueSceneProps
           </p>
 
           <div className="prologue-fade prologue-reveal mt-9 flex flex-col items-center gap-3 opacity-0">
-            <button
-              type="button"
-              onClick={onBegin}
-              className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-[#D4AF37]/80 bg-gradient-to-r from-[#C83E59] to-[#9E2941] px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.26em] text-[#FFF5F7] shadow-[0_18px_40px_-14px_rgba(200,62,89,0.55)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_22px_48px_-14px_rgba(212,175,55,0.52)]"
-            >
-              <Heart
-                className="h-3.5 w-3.5 fill-[#EDD47C] text-[#EDD47C] transition-transform duration-300 group-hover:scale-125"
-                strokeWidth={1.6}
+            <div key={nudgeKey} className={`relative inline-flex ${showTapHint ? 'animate-shake' : ''}`}>
+              {/* Soft pulsing halo ring inviting click */}
+              <span
+                aria-hidden="true"
+                className="cta-halo-ring pointer-events-none absolute inset-0 rounded-full border border-[#D4AF37]/80"
               />
-              <span>{prologue.ctaLabel}</span>
-              <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
-            </button>
-            <span className="text-[10px] uppercase tracking-[0.22em] text-[#8C646D]">
-              {prologue.ctaSubtext}
+              <button
+                type="button"
+                onClick={(e) => onBegin(e)}
+                className="cta-inviting group relative inline-flex cursor-pointer items-center gap-3 overflow-hidden rounded-full border border-[#EDD47C]/85 bg-gradient-to-r from-[#C83E59] via-[#B4324C] to-[#9E2941] px-9 py-4 text-[11px] font-medium uppercase tracking-[0.26em] text-[#FFF5F7] transition-transform duration-300 hover:scale-[1.06] active:scale-[0.97]"
+              >
+                {/* Gentle sweeping light shimmer across button */}
+                <span
+                  aria-hidden="true"
+                  className="cta-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                />
+                <Heart
+                  className="relative h-3.5 w-3.5 fill-[#EDD47C] text-[#EDD47C] transition-transform duration-300 group-hover:scale-125"
+                  strokeWidth={1.6}
+                />
+                <span className="relative">{prologue.ctaLabel}</span>
+                <ArrowDown className="relative h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
+              </button>
+            </div>
+            <span
+              className={`text-[10px] uppercase tracking-[0.22em] transition-colors duration-300 ${
+                showTapHint ? 'font-medium text-[#C83E59]' : 'text-[#8C646D]'
+              }`}
+            >
+              {showTapHint
+                ? 'Tap the glowing button above to begin ♥'
+                : isGated
+                  ? 'Tap to step inside our year'
+                  : prologue.ctaSubtext}
             </span>
           </div>
         </div>
       </div>
 
-      <div
-        aria-hidden="true"
-        className="prologue-fade prologue-reveal pointer-events-none absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 opacity-0 lg:flex"
-      >
-        <Heart className="heart-pulse h-3 w-3 fill-[#C83E59]/70 text-[#C83E59]" />
-        <div className="relative h-10 w-[1px] overflow-hidden bg-[#2B1419]/15">
-          <div className="scroll-drop absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#C83E59] to-[#D4AF37]" />
+      {!isGated && (
+        <div
+          aria-hidden="true"
+          className="prologue-fade prologue-reveal pointer-events-none absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 opacity-0 lg:flex"
+        >
+          <Heart className="heart-pulse h-3 w-3 fill-[#C83E59]/70 text-[#C83E59]" />
+          <div className="relative h-10 w-[1px] overflow-hidden bg-[#2B1419]/15">
+            <div className="scroll-drop absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#C83E59] to-[#D4AF37]" />
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

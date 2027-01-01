@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { StoryCanvas, type StoryAct, type StoryCanvasHandle } from './components/StoryCanvas';
 import { CHAPTERS, StoryHud } from './components/StoryHud';
 import { Preloader } from './components/Preloader';
+import { MobileGate, isPhoneDevice } from './components/MobileGate';
 import { MusicProvider } from './context/MusicContext';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { STORY_DATA } from './data/storyData';
@@ -33,8 +34,10 @@ function StoryShell() {
   const [darkDateActive, setDarkDateActive] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [introReady, setIntroReady] = useState(false);
+  // Guided 2-step opening: Screen 1 button -> Screen 2 song + Continue -> full free scroll!
+  const [gateStep, setGateStep] = useState<'prologue' | 'soundtrack' | 'unlocked'>('prologue');
 
-  // Start cleanly at the top and lock scroll behind the 2.5s neon heart preloader
+  // Start cleanly at the top and keep scroll locked during preloader + Screens 1 & 2
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
@@ -50,12 +53,18 @@ function StoryShell() {
     return () => window.clearTimeout(refreshTimer);
   }, [lockScroll]);
 
+  // Keep scroll locked until BOTH the preloader has lifted AND she passes both intro screens (and no modal is open)
+  useEffect(() => {
+    const shouldLock = !introReady || gateStep !== 'unlocked' || isModalOpen;
+    lockScroll(shouldLock);
+    setAutoGlideHold('intro-gate', gateStep !== 'unlocked' || !introReady);
+  }, [introReady, gateStep, isModalOpen, lockScroll, setAutoGlideHold]);
+
   const handlePreloaderReady = useCallback(() => {
     window.scrollTo(0, 0);
     setIntroReady(true);
-    lockScroll(false);
     ScrollTrigger.refresh();
-  }, [lockScroll]);
+  }, []);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -107,13 +116,39 @@ function StoryShell() {
     setFinaleActive(false);
   }, []);
 
+  const handleBeginFromPrologue = useCallback(
+    (e?: React.MouseEvent<HTMLButtonElement>) => {
+      if (e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        handleHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
+      setGateStep('soundtrack');
+      scrollToSection('#act-soundtrack', 0, true);
+    },
+    [handleHeartBurst, scrollToSection]
+  );
+
+  const handleContinueFromSoundtrack = useCallback(
+    (e?: React.MouseEvent<HTMLButtonElement>) => {
+      if (e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        handleHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
+      setGateStep('unlocked');
+      // Give Lenis/overflow one frame to unlock, then glide smoothly into Moments
+      window.requestAnimationFrame(() => {
+        scrollToSection('#act-moments', 0, true);
+      });
+    },
+    [handleHeartBurst, scrollToSection]
+  );
+
   const handleModalChange = useCallback(
     (isOpen: boolean) => {
       setIsModalOpen(isOpen);
-      lockScroll(isOpen);
       setAutoGlideHold('modal', isOpen);
     },
-    [lockScroll, setAutoGlideHold]
+    [setAutoGlideHold]
   );
 
   return (
@@ -143,17 +178,20 @@ function StoryShell() {
         onToggleAutoGlide={toggleAutoGlide}
         coupleLabel={STORY_DATA.couple.hudTitle}
         isModalOpen={isModalOpen}
+        navLocked={gateStep !== 'unlocked'}
       />
 
       {/* 6-Stage Love-Heart Keepsake Storyline */}
       <main className="relative z-10 w-full max-w-full overflow-x-clip">
         <PrologueScene
           introReady={introReady}
-          onBegin={() => scrollToSection('#act-soundtrack')}
+          isGated={gateStep === 'prologue'}
+          onBegin={handleBeginFromPrologue}
         />
 
         <SongSelectScene
-          onContinue={() => scrollToSection('#act-moments')}
+          isGated={gateStep === 'soundtrack'}
+          onContinue={handleContinueFromSoundtrack}
           onHeartBurst={handleHeartBurst}
         />
 
@@ -181,6 +219,18 @@ function StoryShell() {
 }
 
 export default function App() {
+  const [isPhone, setIsPhone] = useState(() => isPhoneDevice());
+
+  useEffect(() => {
+    const onResize = () => setIsPhone(isPhoneDevice());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  if (isPhone) {
+    return <MobileGate />;
+  }
+
   return (
     <MusicProvider>
       <StoryShell />
