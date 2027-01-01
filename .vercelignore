@@ -1,13 +1,18 @@
-# Exclude heavy local raw & converted media, build output, and local deps from Vercel uploads.
+# Exclude heavy local raw, converted, and compressed media, build output, and deps from Vercel uploads.
 # Vercel runs `npm run build` remotely while reading photos/videos from AWS S3 via
 # VITE_CDN_BASE_URL, and keeps src/data/memoriesManifest.json for all dates & times.
 public/memories/
 public/memories
+public/memories_compressed/
+public/memories_images_compressed/
 dist/
 dist
 node_modules/
 node_modules
 .env
-.env.local
+.env.*
+!.env.example
+.vercel/
+.vercel
 .DS_Store
 .git/

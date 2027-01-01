@@ -8,22 +8,17 @@ interface EditorialImageProps {
   className?: string;
   imgClassName?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
   fallbackLabel?: string;
 }
 
-/**
- * Reliable editorial photo container:
- * - Safely URL-encodes local paths (spaces, parentheses, special chars)
- * - Detects already-cached images (`complete && naturalWidth > 0`) so they never stay stuck at opacity-0
- * - Defaults to `loading="eager"` so visible stack cards load immediately
- * - Clean romantic fallback so no broken browser icon ever appears
- */
 export function EditorialImage({
   src,
   alt,
   className = '',
   imgClassName = '',
-  loading = 'eager',
+  loading = 'lazy',
+  fetchPriority = 'auto',
   fallbackLabel,
 }: EditorialImageProps) {
   const safeSrc = getMediaUrl(src);
@@ -52,9 +47,10 @@ export function EditorialImage({
           alt={alt}
           loading={loading}
           decoding="async"
+          fetchPriority={fetchPriority}
           onLoad={() => setLoaded(true)}
           onError={() => setErrored(true)}
-          className={`h-full w-full object-cover transition-opacity duration-400 ease-out ${
+          className={`h-full w-full object-cover transition-opacity duration-300 ease-out ${
             loaded ? 'opacity-100' : 'opacity-0'
           } ${imgClassName}`}
         />

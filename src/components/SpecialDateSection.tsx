@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Film, Heart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Film, Heart, Play, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
 import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
@@ -19,7 +18,7 @@ interface SpecialDateSectionProps {
 
 const WHITE_WORDS = ['love', 'forever', 'always', 'you & me', 'Dipti', 'Kishan'];
 
-/** Dedicated moonlit white-love HTML5 canvas: floating pure white hearts, pearls & faint "love" script whispers */
+/** Moonlit white-love canvas — runs ONLY when this section is actively visible */
 function WhiteLoveCanvas({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -60,33 +59,33 @@ function WhiteLoveCanvas({ active }: { active: boolean }) {
       ctx.restore();
     };
 
-    const hearts = Array.from({ length: width < 768 ? 22 : 38 }, () => ({
+    const hearts = Array.from({ length: width < 768 ? 14 : 24 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vy: -(0.28 + Math.random() * 0.46),
-      vx: (Math.random() - 0.5) * 0.25,
-      size: 4 + Math.random() * 9,
-      alpha: 0.14 + Math.random() * 0.3,
+      vy: -(0.28 + Math.random() * 0.42),
+      vx: (Math.random() - 0.5) * 0.22,
+      size: 4 + Math.random() * 8,
+      alpha: 0.16 + Math.random() * 0.28,
       rot: (Math.random() - 0.5) * 0.7,
       vRot: (Math.random() - 0.5) * 0.008,
       phase: Math.random() * Math.PI * 2,
     }));
 
-    const pearls = Array.from({ length: width < 768 ? 26 : 48 }, () => ({
+    const pearls = Array.from({ length: width < 768 ? 18 : 30 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.8 + Math.random() * 1.8,
-      alpha: 0.18 + Math.random() * 0.5,
+      r: 0.9 + Math.random() * 1.6,
+      alpha: 0.2 + Math.random() * 0.45,
       phase: Math.random() * Math.PI * 2,
       speed: 0.015 + Math.random() * 0.02,
     }));
 
-    const whispers = Array.from({ length: width < 768 ? 5 : 9 }, (_, i) => ({
+    const whispers = Array.from({ length: width < 768 ? 4 : 7 }, (_, i) => ({
       text: WHITE_WORDS[i % WHITE_WORDS.length],
       x: Math.random() * width,
       y: Math.random() * height,
       vy: -(0.16 + Math.random() * 0.2),
-      size: 22 + Math.random() * 18,
+      size: 22 + Math.random() * 16,
       alpha: 0.08 + Math.random() * 0.09,
       phase: Math.random() * Math.PI * 2,
     }));
@@ -95,7 +94,6 @@ function WhiteLoveCanvas({ active }: { active: boolean }) {
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Soft twinkling white stardust pearls
       for (const p of pearls) {
         p.phase += p.speed;
         const tw = 0.55 + Math.sin(p.phase) * 0.45;
@@ -105,11 +103,10 @@ function WhiteLoveCanvas({ active }: { active: boolean }) {
         ctx.fill();
       }
 
-      // Faint drifting "love" calligraphy whispers in white
       ctx.textAlign = 'center';
       for (const w of whispers) {
         w.phase += 0.008;
-        w.x += Math.sin(w.phase) * 0.25;
+        w.x += Math.sin(w.phase) * 0.22;
         w.y += w.vy;
         if (w.y < -40) {
           w.y = height + 40;
@@ -120,22 +117,17 @@ function WhiteLoveCanvas({ active }: { active: boolean }) {
         ctx.fillText(w.text, w.x, w.y);
       }
 
-      // Pure white floating hearts with soft luminous glow
       for (const h of hearts) {
         h.phase += 0.012;
         h.rot += h.vRot;
-        h.x += h.vx + Math.sin(h.phase) * 0.3;
+        h.x += h.vx + Math.sin(h.phase) * 0.26;
         h.y += h.vy;
         if (h.y < -28) {
           h.y = height + 24;
           h.x = Math.random() * width;
         }
-        ctx.save();
         ctx.fillStyle = `rgba(255, 255, 255, ${h.alpha.toFixed(3)})`;
-        ctx.shadowColor = 'rgba(255, 255, 255, 0.55)';
-        ctx.shadowBlur = h.size > 9 ? 14 : 6;
         drawHeart(h.x, h.y, h.size, h.rot);
-        ctx.restore();
       }
 
       raf = window.requestAnimationFrame(render);
@@ -160,54 +152,55 @@ function WhiteLoveCanvas({ active }: { active: boolean }) {
 }
 
 const DARK_VARIANTS = [
-  { w: 'w-[250px] md:w-[290px]', aspect: 'aspect-[3/4]', rot: -2, offset: '-mt-6 md:-mt-8' },
-  { w: 'w-[300px] md:w-[375px]', aspect: 'aspect-[4/3]', rot: 2, offset: 'mt-6 md:mt-10' },
-  { w: 'w-[255px] md:w-[310px]', aspect: 'aspect-square', rot: -1, offset: 'mt-0' },
-  { w: 'w-[220px] md:w-[250px]', aspect: 'aspect-[4/5]', rot: 3, offset: '-mt-10 md:-mt-12' },
+  { w: 'w-[250px] md:w-[290px]', aspect: 'aspect-[3/4]', rot: '-rotate-2', offset: '-mt-6 md:-mt-8' },
+  { w: 'w-[300px] md:w-[375px]', aspect: 'aspect-[4/3]', rot: 'rotate-2', offset: 'mt-6 md:mt-10' },
+  { w: 'w-[255px] md:w-[310px]', aspect: 'aspect-square', rot: '-rotate-1', offset: 'mt-0' },
+  { w: 'w-[220px] md:w-[250px]', aspect: 'aspect-[4/5]', rot: 'rotate-3', offset: '-mt-10 md:-mt-12' },
 ];
 
-function DarkPolaroidCard({
+const DarkPolaroidCard = memo(function DarkPolaroidCard({
   item,
   index,
-  eagerLoad,
   onClick,
   onHoverHold,
 }: {
   item: MemoryItem;
   index: number;
-  eagerLoad: boolean;
   onClick: (e: React.MouseEvent<HTMLElement>) => void;
   onHoverHold: (reason: string, active: boolean) => void;
 }) {
   const variant = DARK_VARIANTS[index % DARK_VARIANTS.length];
-  const [hovered, setHovered] = useState(false);
+  const [mountVideo, setMountVideo] = useState(false);
   const [unmuted, setUnmuted] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { setVideoDucked } = useMusic();
 
+  // Only mount heavy `.MOV` video elements when near viewport
   useEffect(() => {
     if (item.type !== 'video') return;
     const el = cardRef.current;
-    const v = videoRef.current;
-    if (!el || !v) return;
+    if (!el) return;
 
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            v.play().catch(() => {});
+            setMountVideo(true);
           } else {
-            v.pause();
-            if (!v.muted) {
-              v.muted = true;
-              setUnmuted(false);
-              setVideoDucked(`sd-${item.id}`, false);
+            const v = videoRef.current;
+            if (v) {
+              v.pause();
+              if (!v.muted) {
+                v.muted = true;
+                setUnmuted(false);
+                setVideoDucked(`sd-${item.id}`, false);
+              }
             }
           }
         });
       },
-      { threshold: 0.3 }
+      { rootMargin: '120px 260px', threshold: 0.05 }
     );
     io.observe(el);
     return () => {
@@ -215,6 +208,25 @@ function DarkPolaroidCard({
       setVideoDucked(`sd-${item.id}`, false);
     };
   }, [item.id, item.type, setVideoDucked]);
+
+  useEffect(() => {
+    if (item.type !== 'video' || !mountVideo) return;
+    const el = cardRef.current;
+    const v = videoRef.current;
+    if (!el || !v) return;
+
+    const playIo = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) v.play().catch(() => {});
+          else v.pause();
+        });
+      },
+      { threshold: 0.45 }
+    );
+    playIo.observe(el);
+    return () => playIo.disconnect();
+  }, [item.type, mountVideo]);
 
   const toggleMute = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -228,16 +240,10 @@ function DarkPolaroidCard({
   };
 
   return (
-    <motion.div
+    <div
       ref={cardRef}
-      onMouseEnter={() => {
-        setHovered(true);
-        onHoverHold(`sd-pol-${item.id}`, true);
-      }}
-      onMouseLeave={() => {
-        setHovered(false);
-        onHoverHold(`sd-pol-${item.id}`, false);
-      }}
+      onMouseEnter={() => onHoverHold(`sd-pol-${item.id}`, true)}
+      onMouseLeave={() => onHoverHold(`sd-pol-${item.id}`, false)}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -248,58 +254,59 @@ function DarkPolaroidCard({
       role="button"
       tabIndex={0}
       aria-label={`Open special date ${item.type}: ${item.dateLabel} at ${item.timeLabel}`}
-      animate={{
-        rotate: hovered ? 0 : variant.rot,
-        y: hovered ? -12 : 0,
-        scale: hovered ? 1.05 : 1,
-      }}
-      transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-      className={`relative shrink-0 cursor-pointer snap-center rounded-[3px] bg-[#FFFDFB] p-2.5 pb-10 sm:p-3 sm:pb-11 ${variant.w} ${variant.offset} ${
-        hovered
-          ? 'z-30 shadow-[0_26px_70px_-10px_rgba(255,255,255,0.28),0_0_0_1px_rgba(255,255,255,0.8)]'
-          : 'z-10 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.68),0_0_0_1px_rgba(255,255,255,0.3)]'
-      }`}
+      className={`relative z-10 shrink-0 cursor-pointer snap-center rounded-[3px] bg-[#FFFDFB] p-2.5 pb-10 shadow-[0_18px_46px_-14px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.3)] transition-[transform,box-shadow] duration-300 ease-out hover:z-30 hover:-translate-y-3 hover:rotate-0 hover:scale-[1.04] hover:shadow-[0_26px_64px_-10px_rgba(255,255,255,0.28),0_0_0_1px_rgba(255,255,255,0.85)] sm:p-3 sm:pb-11 ${variant.w} ${variant.offset} ${variant.rot}`}
     >
-      {/* Tiny glowing white heart pin */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-2.5 left-1/2 z-30 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border border-white/80 bg-[#1B0B11] shadow-[0_0_12px_rgba(255,255,255,0.65)]"
+        className="pointer-events-none absolute -top-2.5 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border border-white/80 bg-[#1B0B11] shadow-[0_0_10px_rgba(255,255,255,0.55)]"
       >
         <Heart className="h-2.5 w-2.5 fill-white text-white" />
       </span>
 
       <div className={`relative w-full overflow-hidden rounded-[2px] bg-[#16080D] ${variant.aspect}`}>
         {item.type === 'video' ? (
-          <>
-            <video
-              ref={videoRef}
-              src={getMediaUrl(item.path)}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              className="h-full w-full object-cover"
-            />
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={unmuted ? 'Mute video' : 'Unmute video'}
-              className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.18em] backdrop-blur-md transition-all ${
-                unmuted
-                  ? 'border-white bg-white text-[#1B0B11]'
-                  : 'border-white/50 bg-black/55 text-white hover:bg-white/25'
-              }`}
-            >
-              {unmuted ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
-              <span>{unmuted ? 'On' : 'Unmute'}</span>
-            </button>
-          </>
+          mountVideo ? (
+            <>
+              <video
+                ref={videoRef}
+                src={getMediaUrl(item.path)}
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={unmuted ? 'Mute video' : 'Unmute video'}
+                className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.18em] transition-colors ${
+                  unmuted
+                    ? 'border-white bg-white text-[#1B0B11]'
+                    : 'border-white/50 bg-black/75 text-white hover:bg-white/25'
+                }`}
+              >
+                {unmuted ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+                <span>{unmuted ? 'On' : 'Unmute'}</span>
+              </button>
+            </>
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#2B1019] via-[#1B0B11] to-[#0D0508] text-white">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-white/12">
+                <Play className="ml-0.5 h-5 w-5 fill-current" />
+              </span>
+              <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.22em] text-white/80">
+                <Film className="h-3 w-3" />
+                Date Reel
+              </span>
+            </div>
+          )
         ) : (
           <EditorialImage
             src={item.path}
-            alt={item.description || `Sep 14 special date memory`}
+            alt={item.description || 'Sep 14 special date memory'}
             fallbackLabel={item.dateLabel}
-            loading={eagerLoad ? 'eager' : 'lazy'}
+            loading="lazy"
             className="h-full w-full"
           />
         )}
@@ -316,17 +323,10 @@ function DarkPolaroidCard({
           </span>
         )}
       </div>
-    </motion.div>
+    </div>
   );
-}
+});
 
-/**
- * Special Date Dark-Mode Cinematic Section (IMG_2249 – IMG_2299 · September 14, 2026)
- * - Smooth transition from blush-silk light mode -> deep midnight velvet -> back to blush
- * - Ambient full-bleed background video cycling smoothly through the real Sep 14 videos
- * - Luminous white floating hearts & faint "love" script whispers canvas
- * - Pinned horizontal Polaroid gallery (desktop) / native swipe carousel (mobile)
- */
 export function SpecialDateSection({
   stack,
   onSelectItem,
@@ -340,6 +340,7 @@ export function SpecialDateSection({
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const [inView, setInView] = useState(false);
+  const [nearView, setNearView] = useState(false);
   const [progress, setProgress] = useState(0);
   const [activeItemNum, setActiveItemNum] = useState(1);
 
@@ -348,12 +349,18 @@ export function SpecialDateSection({
   const currentBgVideo = videos[bgVidIdx % Math.max(1, videos.length)];
   const totalItems = stack.items.length;
 
-  // Trigger dark-mode white hearts on global StoryCanvas while visible
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
 
-    const io = new IntersectionObserver(
+    const nearIo = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => setNearView(entry.isIntersecting));
+      },
+      { rootMargin: '400px 0px', threshold: 0.01 }
+    );
+
+    const activeIo = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           setInView(entry.isIntersecting);
@@ -363,25 +370,22 @@ export function SpecialDateSection({
       { threshold: 0.12 }
     );
 
-    io.observe(el);
+    nearIo.observe(el);
+    activeIo.observe(el);
     return () => {
-      io.disconnect();
+      nearIo.disconnect();
+      activeIo.disconnect();
       onDarkModeChange?.(false);
     };
   }, [onDarkModeChange]);
 
-  // Play/pause ambient background video cleanly with viewport visibility
   useEffect(() => {
     const v = bgVideoRef.current;
     if (!v) return;
-    if (inView) {
-      v.play().catch(() => {});
-    } else {
-      v.pause();
-    }
-  }, [inView, currentBgVideo?.id]);
+    if (inView) v.play().catch(() => {});
+    else v.pause();
+  }, [inView, currentBgVideo?.id, nearView]);
 
-  // Desktop GSAP pinned horizontal scroll
   useEffect(() => {
     const pinEl = desktopPinRef.current;
     const track = desktopTrackRef.current;
@@ -405,6 +409,7 @@ export function SpecialDateSection({
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onToggle: (self) => {
+            setNearView(self.isActive);
             setInView(self.isActive);
             onDarkModeChange?.(self.isActive);
           },
@@ -426,7 +431,6 @@ export function SpecialDateSection({
     return () => mm.revert();
   }, [totalItems, onDarkModeChange]);
 
-  // Mobile horizontal carousel progress
   useEffect(() => {
     const scroller = mobileScrollRef.current;
     if (!scroller) return;
@@ -450,12 +454,10 @@ export function SpecialDateSection({
       aria-label="Special Date: September 14, 2026"
       className="relative z-10 w-full overflow-hidden bg-[#0E0509] text-white"
     >
-      {/* Smooth Light -> Dark entrance blend */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-28 bg-gradient-to-b from-[#EDE0E4] via-[#4A2630]/55 to-transparent"
       />
-      {/* Smooth Dark -> Light exit blend */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-28 bg-gradient-to-t from-[#EDE0E4] via-[#4A2630]/55 to-transparent"
@@ -466,51 +468,42 @@ export function SpecialDateSection({
         ref={desktopPinRef}
         className="relative hidden h-svh w-full flex-col justify-center overflow-hidden bg-gradient-to-br from-[#0B0407] via-[#170910] to-[#0D0508] md:flex"
       >
-        {/* Ambient Full-Bleed Playing Background Video */}
-        {currentBgVideo && (
+        {/* Ambient background video ONLY mounts when user scrolls near Sep 14 (saves ~60-120MB on first load!) */}
+        {nearView && currentBgVideo && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.video
-                key={currentBgVideo.id}
-                ref={bgVideoRef}
-                src={getMediaUrl(currentBgVideo.path)}
-                muted
-                playsInline
-                autoPlay
-                preload="auto"
-                onEnded={() => setBgVidIdx((prev) => (prev + 1) % videos.length)}
-                initial={{ opacity: 0, scale: 1.06 }}
-                animate={{ opacity: 0.44, scale: 1.02 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 1.2, ease: 'easeInOut' }}
-                className="h-full w-full object-cover blur-[2px] brightness-90 saturate-110"
-              />
-            </AnimatePresence>
-            {/* Rich velvet dark vignette keeping white text & Polaroids luminous */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,8,14,0.35)_0%,rgba(10,4,7,0.82)_80%)]" />
+            <video
+              key={currentBgVideo.id}
+              ref={bgVideoRef}
+              src={getMediaUrl(currentBgVideo.path)}
+              muted
+              playsInline
+              autoPlay
+              preload="metadata"
+              onEnded={() => setBgVidIdx((prev) => (prev + 1) % videos.length)}
+              className="h-full w-full object-cover opacity-42 brightness-90"
+            />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,8,14,0.38)_0%,rgba(10,4,7,0.85)_82%)]" />
           </div>
         )}
 
-        {/* Luminous White Hearts & "love" Script Canvas */}
         <WhiteLoveCanvas active={inView} />
 
-        {/* Dark Cinema Top Header */}
         <div className="pointer-events-none absolute inset-x-0 top-10 z-20 flex flex-col gap-3 px-10 lg:px-14 xl:px-20">
           <div className="flex flex-wrap items-end justify-between gap-4 pr-10">
             <div>
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-1 text-[10px] font-medium uppercase tracking-[0.28em] text-white backdrop-blur-md">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/12 px-3.5 py-1 text-[10px] font-medium uppercase tracking-[0.28em] text-white">
                   <Sparkles className="h-3 w-3 text-white" />
                   <span>Special Date · Sep 14, 2026</span>
                 </span>
                 <span className="font-script text-2xl text-white/90">Kishan &amp; Dipti</span>
               </div>
-              <h3 className="mt-2 font-serif text-[clamp(2.4rem,4.5vw,4rem)] font-light italic leading-none text-white drop-shadow-[0_4px_24px_rgba(255,255,255,0.28)]">
+              <h3 className="mt-2 font-serif text-[clamp(2.4rem,4.5vw,4rem)] font-light italic leading-none text-white">
                 Our Midnight Date Reel
               </h3>
             </div>
 
-            <div className="mt-10 flex items-baseline gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1 font-serif italic backdrop-blur-md">
+            <div className="mt-10 flex items-baseline gap-2 rounded-full border border-white/25 bg-black/40 px-4 py-1 font-serif italic">
               <span className="text-2xl font-medium text-white">
                 {String(activeItemNum).padStart(2, '0')}
               </span>
@@ -526,7 +519,6 @@ export function SpecialDateSection({
           </div>
         </div>
 
-        {/* Open Horizontal Dark Polaroid Track */}
         <div
           ref={desktopTrackRef}
           className="relative z-10 flex w-max items-center gap-10 px-12 pb-8 pt-36 will-change-transform lg:gap-12 lg:px-16 xl:px-24"
@@ -536,22 +528,18 @@ export function SpecialDateSection({
               key={item.id}
               item={item}
               index={idx}
-              eagerLoad={idx < 8}
               onClick={(e) => onSelectItem(stack, idx, e)}
               onHoverHold={onHoverHold}
             />
           ))}
 
           <div className="flex w-32 shrink-0 items-center justify-center pr-10">
-            <span className="font-script text-5xl text-white/85 drop-shadow-[0_0_18px_rgba(255,255,255,0.5)]">
-              love
-            </span>
+            <span className="font-script text-5xl text-white/85">love</span>
           </div>
         </div>
 
-        {/* Ambient Video Reel Selector Dots */}
         {videos.length > 1 && (
-          <div className="pointer-events-auto absolute bottom-6 right-12 z-20 flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1.5 backdrop-blur-md">
+          <div className="pointer-events-auto absolute bottom-6 right-12 z-20 flex items-center gap-2 rounded-full border border-white/20 bg-black/55 px-3 py-1.5">
             <Film className="h-3 w-3 text-white/75" />
             <span className="text-[9px] uppercase tracking-[0.2em] text-white/75">Reel</span>
             {videos.map((v, i) => (
@@ -576,7 +564,7 @@ export function SpecialDateSection({
 
       {/* ---------------- MOBILE DARK CINEMA SWIPE CAROUSEL ---------------- */}
       <div className="relative overflow-hidden bg-gradient-to-br from-[#0B0407] via-[#170910] to-[#0D0508] py-20 md:hidden">
-        {currentBgVideo && (
+        {nearView && currentBgVideo && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             <video
               key={`mob-bg-${currentBgVideo.id}`}
@@ -585,16 +573,17 @@ export function SpecialDateSection({
               loop
               playsInline
               autoPlay
-              className="h-full w-full object-cover opacity-38 blur-[2px]"
+              preload="metadata"
+              className="h-full w-full object-cover opacity-36"
             />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,8,14,0.38)_0%,rgba(10,4,7,0.86)_85%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,8,14,0.4)_0%,rgba(10,4,7,0.88)_85%)]" />
           </div>
         )}
 
         <WhiteLoveCanvas active={inView} />
 
         <div className="relative z-10 px-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.24em] text-white backdrop-blur-md">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/12 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.24em] text-white">
             <Sparkles className="h-3 w-3" />
             Special Date · Sep 14, 2026
           </span>
@@ -623,7 +612,6 @@ export function SpecialDateSection({
               key={`mob-sd-${item.id}`}
               item={item}
               index={idx}
-              eagerLoad={idx < 4}
               onClick={(e) => onSelectItem(stack, idx, e)}
               onHoverHold={onHoverHold}
             />

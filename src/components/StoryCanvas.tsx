@@ -217,8 +217,8 @@ export const StoryCanvas = forwardRef<StoryCanvasHandle, StoryCanvasProps>(
 
       resize();
 
-      // Layered floating hearts across 3 parallax depths
-      const heartCount = prefersReduced ? 18 : width < 768 ? 28 : 46;
+      // Layered floating hearts across 3 parallax depths (tuned for silky 60fps)
+      const heartCount = prefersReduced ? 12 : width < 768 ? 16 : 28;
       const hearts: FloatingHeart[] = Array.from({ length: heartCount }, (_, i) => {
         const depth = (i % 3) + 1; // 1 = far/small, 2 = mid, 3 = near/soft
         const palette = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
@@ -478,20 +478,8 @@ export const StoryCanvas = forwardRef<StoryCanvasHandle, StoryCanvasProps>(
           if (h.x < -36) h.x = width + 30;
           if (h.x > width + 36) h.x = -30;
 
-          // Soft feathered radial glow on near hearts (never a hard flat circle!)
+          // Lightweight pure heart rendering (zero extra circle/gradient draw calls per frame)
           const isDark = darkMoodRef.current;
-          if (h.depth === 3) {
-            const cy = h.y + h.size * 0.55;
-            const gr = ctx.createRadialGradient(h.x, cy, 0, h.x, cy, h.size * 2.4);
-            gr.addColorStop(0, isDark ? 'rgba(255, 255, 255, 0.25)' : h.glow);
-            gr.addColorStop(1, isDark ? 'rgba(255, 255, 255, 0)' : 'rgba(255, 245, 247, 0)');
-            ctx.beginPath();
-            ctx.fillStyle = gr;
-            ctx.globalAlpha = 0.55 * actOpacityScale;
-            ctx.arc(h.x, cy, h.size * 2.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
           ctx.globalAlpha = Math.min(1, h.alpha * actOpacityScale * (isDark ? 1.25 : 1));
           ctx.fillStyle = isDark ? '#FFFFFF' : h.color;
           drawHeart(ctx, h.x, h.y, h.size, h.rot);

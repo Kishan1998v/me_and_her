@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, MapPin, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Film, Heart, Play, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
 import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
@@ -18,48 +18,39 @@ interface MonthSectionProps {
 }
 
 interface PolaroidVariant {
-  name: 'portrait' | 'landscape' | 'square' | 'mini';
   widthClass: string;
   aspectClass: string;
-  baseRotate: number;
+  rotateClass: string;
   offsetClass: string;
   decor: 'tape' | 'pin' | 'tape-right' | 'none';
 }
 
 const POLAROID_VARIANTS: PolaroidVariant[] = [
-  // Portrait Tall
   {
-    name: 'portrait',
     widthClass: 'w-[255px] md:w-[295px]',
     aspectClass: 'aspect-[3/4]',
-    baseRotate: -2,
+    rotateClass: '-rotate-2',
     offsetClass: '-mt-6 md:-mt-8',
     decor: 'tape',
   },
-  // Landscape Wide
   {
-    name: 'landscape',
     widthClass: 'w-[305px] md:w-[385px]',
     aspectClass: 'aspect-[4/3]',
-    baseRotate: 2,
+    rotateClass: 'rotate-2',
     offsetClass: 'mt-6 md:mt-10',
     decor: 'pin',
   },
-  // Classic Square
   {
-    name: 'square',
     widthClass: 'w-[260px] md:w-[315px]',
     aspectClass: 'aspect-square',
-    baseRotate: -1,
+    rotateClass: '-rotate-1',
     offsetClass: 'mt-0',
     decor: 'tape-right',
   },
-  // Mini Keepsake
   {
-    name: 'mini',
     widthClass: 'w-[218px] md:w-[248px]',
     aspectClass: 'aspect-[4/5]',
-    baseRotate: 3,
+    rotateClass: 'rotate-3',
     offsetClass: '-mt-10 md:-mt-14',
     decor: 'pin',
   },
@@ -70,7 +61,7 @@ function PolaroidDecoration({ type }: { type: PolaroidVariant['decor'] }) {
     return (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-3 left-1/2 z-30 h-5 w-16 -translate-x-1/2 -rotate-3 rounded-[2px] border border-[#D4AF37]/25 bg-[#F4DCE2]/75 shadow-[0_2px_6px_rgba(43,20,25,0.08)] backdrop-blur-[2px]"
+        className="pointer-events-none absolute -top-3 left-1/2 z-20 h-5 w-16 -translate-x-1/2 -rotate-3 rounded-[2px] border border-[#D4AF37]/25 bg-[#F4DCE2]/85 shadow-[0_2px_6px_rgba(43,20,25,0.08)]"
       />
     );
   }
@@ -78,7 +69,7 @@ function PolaroidDecoration({ type }: { type: PolaroidVariant['decor'] }) {
     return (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-3 right-6 z-30 h-5 w-14 rotate-[8deg] rounded-[2px] border border-[#D4AF37]/30 bg-[#F8ECC8]/72 shadow-[0_2px_6px_rgba(43,20,25,0.08)] backdrop-blur-[2px]"
+        className="pointer-events-none absolute -top-3 right-6 z-20 h-5 w-14 rotate-[8deg] rounded-[2px] border border-[#D4AF37]/30 bg-[#F8ECC8]/82 shadow-[0_2px_6px_rgba(43,20,25,0.08)]"
       />
     );
   }
@@ -86,7 +77,7 @@ function PolaroidDecoration({ type }: { type: PolaroidVariant['decor'] }) {
     return (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-2.5 left-1/2 z-30 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border border-[#EDD47C]/80 bg-gradient-to-br from-[#E7A8B5] to-[#C83E59] shadow-[0_4px_10px_rgba(158,41,65,0.35)]"
+        className="pointer-events-none absolute -top-2.5 left-1/2 z-20 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border border-[#EDD47C]/80 bg-gradient-to-br from-[#E7A8B5] to-[#C83E59] shadow-[0_4px_10px_rgba(158,41,65,0.35)]"
       >
         <Heart className="h-2.5 w-2.5 fill-[#FFF5F7] text-[#FFF5F7]" />
       </span>
@@ -95,8 +86,12 @@ function PolaroidDecoration({ type }: { type: PolaroidVariant['decor'] }) {
   return null;
 }
 
-/** Tactile Physical Polaroid Card (supports both Photo and Auto-Playing Video) */
-function PolaroidCard({
+/**
+ * Lightweight GPU-composited Polaroid Card (pure CSS transitions instead of 355 Framer Motion instances).
+ * Videos ONLY mount their `<video>` tag when approaching the viewport (`rootMargin: 120px 320px`)
+ * so opening the site downloads ZERO megabytes of offscreen `.MOV` files!
+ */
+const PolaroidCard = memo(function PolaroidCard({
   item,
   index,
   monthName,
@@ -114,44 +109,70 @@ function PolaroidCard({
   onHoverHold: (reason: string, active: boolean) => void;
 }) {
   const variant = POLAROID_VARIANTS[index % POLAROID_VARIANTS.length];
-  const [hovered, setHovered] = useState(false);
+  const [mountVideo, setMountVideo] = useState(false);
   const [unmuted, setUnmuted] = useState(false);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { setVideoDucked } = useMusic();
 
-  // Video viewport autoplay/pause & duck cleanup
+  // Gate video network requests to viewport proximity only!
   useEffect(() => {
     if (item.type !== 'video') return;
     const el = cardRef.current;
-    const video = videoRef.current;
-    if (!el || !video) return;
+    if (!el) return;
 
-    const io = new IntersectionObserver(
+    const mountObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            video.play().catch(() => {});
+            setMountVideo(true);
           } else {
-            video.pause();
-            if (!video.muted) {
-              video.muted = true;
-              setUnmuted(false);
-              setVideoDucked(`pol-${item.id}`, false);
+            const v = videoRef.current;
+            if (v) {
+              v.pause();
+              if (!v.muted) {
+                v.muted = true;
+                setUnmuted(false);
+                setVideoDucked(`pol-${item.id}`, false);
+              }
             }
           }
         });
       },
-      { threshold: 0.3 }
+      { rootMargin: '120px 300px', threshold: 0.05 }
     );
 
-    io.observe(el);
+    mountObserver.observe(el);
     return () => {
-      io.disconnect();
+      mountObserver.disconnect();
       setVideoDucked(`pol-${item.id}`, false);
     };
   }, [item.id, item.type, setVideoDucked]);
+
+  // Play only when actually visible; pause immediately off-screen
+  useEffect(() => {
+    if (item.type !== 'video' || !mountVideo) return;
+    const el = cardRef.current;
+    const v = videoRef.current;
+    if (!el || !v) return;
+
+    const playObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            v.play().catch(() => {});
+          } else {
+            v.pause();
+          }
+        });
+      },
+      { threshold: 0.45 }
+    );
+
+    playObserver.observe(el);
+    return () => playObserver.disconnect();
+  }, [item.type, mountVideo]);
 
   const toggleMute = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -164,22 +185,12 @@ function PolaroidCard({
     if (!nextMuted) v.play().catch(() => {});
   };
 
-  const handleEnter = () => {
-    setHovered(true);
-    onHoverHold(`polaroid-${item.id}`, true);
-  };
-
-  const handleLeave = () => {
-    setHovered(false);
-    onHoverHold(`polaroid-${item.id}`, false);
-  };
-
   return (
-    <motion.div
+    <div
       ref={cardRef}
       data-item-idx={index}
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
+      onMouseEnter={() => onHoverHold(`polaroid-${item.id}`, true)}
+      onMouseLeave={() => onHoverHold(`polaroid-${item.id}`, false)}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -190,79 +201,73 @@ function PolaroidCard({
       role="button"
       tabIndex={0}
       aria-label={`Open ${item.type} from ${item.dateLabel} at ${item.timeLabel}`}
-      animate={{
-        rotate: hovered ? 0 : variant.baseRotate,
-        y: hovered ? -12 : 0,
-        scale: hovered ? 1.05 : 1,
-      }}
-      transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-      className={`relative shrink-0 cursor-pointer snap-center rounded-[3px] bg-[#FFFCF9] p-3 pb-11 sm:pb-12 ${variant.widthClass} ${variant.offsetClass} ${
-        hovered
-          ? 'z-30 shadow-[0_28px_60px_-14px_rgba(43,20,25,0.32),0_0_0_1px_rgba(212,175,55,0.45)]'
-          : isEngagementMonth
-            ? 'z-10 shadow-[0_18px_40px_rgba(43,20,25,0.18),0_0_0_1px_rgba(212,175,55,0.55)]'
-            : 'z-10 shadow-[0_14px_35px_rgba(43,20,25,0.16),0_0_0_1px_rgba(217,138,156,0.22)]'
+      className={`group relative z-10 shrink-0 cursor-pointer snap-center rounded-[3px] bg-[#FFFCF9] p-3 pb-11 transition-[transform,box-shadow] duration-300 ease-out hover:z-30 hover:-translate-y-3 hover:rotate-0 hover:scale-[1.04] sm:pb-12 ${variant.widthClass} ${variant.offsetClass} ${variant.rotateClass} ${
+        isEngagementMonth
+          ? 'shadow-[0_18px_40px_rgba(43,20,25,0.18),0_0_0_1px_rgba(212,175,55,0.55)] hover:shadow-[0_28px_56px_-14px_rgba(43,20,25,0.3),0_0_0_1px_rgba(212,175,55,0.8)]'
+          : 'shadow-[0_14px_32px_rgba(43,20,25,0.15),0_0_0_1px_rgba(217,138,156,0.22)] hover:shadow-[0_26px_52px_-14px_rgba(43,20,25,0.28),0_0_0_1px_rgba(212,175,55,0.45)]'
       }`}
     >
-      {/* Subtle decorative washi tape or rose-gold heart pin */}
       <PolaroidDecoration type={variant.decor} />
 
-      {/* Subtle corner floating heart sparkle on hover */}
-      <AnimatePresence>
-        {hovered && (
-          <motion.span
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.4, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: -10 }}
-            exit={{ opacity: 0, scale: 0.5, y: -20 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-            className="pointer-events-none absolute -right-2 -top-3 z-40 inline-flex items-center gap-0.5 text-[#C83E59] drop-shadow-sm"
-          >
-            <Heart className="h-4 w-4 fill-[#C83E59] text-[#C83E59]" />
-            <Sparkles className="h-3 w-3 text-[#D4AF37]" />
-          </motion.span>
-        )}
-      </AnimatePresence>
+      {/* Pure CSS hover corner heart sparkle */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-2 -top-3 z-30 inline-flex items-center gap-0.5 text-[#C83E59] opacity-0 transition-all duration-300 group-hover:-translate-y-1.5 group-hover:opacity-100"
+      >
+        <Heart className="h-4 w-4 fill-[#C83E59] text-[#C83E59]" />
+        <Sparkles className="h-3 w-3 text-[#D4AF37]" />
+      </span>
 
-      {/* Media Window */}
-      <div className={`relative w-full overflow-hidden rounded-[2px] bg-[#2B1419]/12 ${variant.aspectClass}`}>
+      <div className={`relative w-full overflow-hidden rounded-[2px] bg-[#2B1419]/10 ${variant.aspectClass}`}>
         {item.type === 'video' ? (
-          <>
-            <video
-              ref={videoRef}
-              src={getMediaUrl(item.path)}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              className="h-full w-full object-cover"
-            />
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={unmuted ? 'Mute video' : 'Unmute video'}
-              className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.18em] backdrop-blur-md transition-all ${
-                unmuted
-                  ? 'border-[#EDD47C] bg-[#C83E59] text-[#FFF5F7] shadow-md'
-                  : 'border-[#FFF5F7]/70 bg-[#2B1419]/58 text-[#FFF5F7] hover:bg-[#C83E59]/85'
-              }`}
-            >
-              {unmuted ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
-              <span>{unmuted ? 'On' : 'Unmute'}</span>
-            </button>
-          </>
+          mountVideo ? (
+            <>
+              <video
+                ref={videoRef}
+                src={getMediaUrl(item.path)}
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={unmuted ? 'Mute video' : 'Unmute video'}
+                className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.18em] transition-colors ${
+                  unmuted
+                    ? 'border-[#EDD47C] bg-[#C83E59] text-[#FFF5F7]'
+                    : 'border-[#FFF5F7]/65 bg-[#2B1419]/78 text-[#FFF5F7] hover:bg-[#C83E59]'
+                }`}
+              >
+                {unmuted ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+                <span>{unmuted ? 'On' : 'Unmute'}</span>
+              </button>
+            </>
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#3A1B24] via-[#2B1419] to-[#1D0C11] text-[#FFF5F7]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#EDD47C]/60 bg-[#C83E59]/75">
+                <Play className="ml-0.5 h-5 w-5 fill-current" />
+              </span>
+              <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.22em] text-[#EDD47C]">
+                <Film className="h-3 w-3" />
+                Video Memory
+              </span>
+            </div>
+          )
         ) : (
           <EditorialImage
             src={item.path}
             alt={item.description || `${monthName} memory`}
             fallbackLabel={item.dateLabel}
             loading={eagerLoad ? 'eager' : 'lazy'}
+            fetchPriority={eagerLoad ? 'high' : 'auto'}
             className="h-full w-full"
           />
         )}
       </div>
 
-      {/* Physical Polaroid Bottom Chin */}
       <div className="mt-3 flex flex-col gap-0.5 px-0.5">
         <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] tracking-[0.06em] text-[#8C646D]">
           <span className="font-serif text-[13px] italic text-[#9E2941]">
@@ -283,16 +288,10 @@ function PolaroidCard({
           <p className="font-serif text-[12px] italic text-[#8C646D]/80">{item.timeLabel}</p>
         )}
       </div>
-    </motion.div>
+    </div>
   );
-}
+});
 
-/**
- * Full-viewport per-month open horizontal Polaroid gallery:
- * - Luminous, dreamy right-half ambient photo cycling randomly every 4.5s
- * - Softer, dimmer muted rose-taupe left half blending seamlessly right
- * - Varied-size organic Polaroid photo & video cards with hover straightening
- */
 export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: MonthSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const desktopPinRef = useRef<HTMLDivElement | null>(null);
@@ -300,6 +299,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [isActiveInView, setIsActiveInView] = useState(monthIndex === 0);
+  const [isNearView, setIsNearView] = useState(monthIndex === 0);
   const [progress, setProgress] = useState(0);
   const [activeItemNum, setActiveItemNum] = useState(1);
 
@@ -320,15 +320,30 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
 
     const io = new IntersectionObserver(
       (entries) => {
+        entries.forEach((entry) => {
+          setIsNearView(entry.isIntersecting);
+          if (!entry.isIntersecting) setIsActiveInView(false);
+        });
+      },
+      { rootMargin: '500px 0px', threshold: 0.01 }
+    );
+
+    const activeIo = new IntersectionObserver(
+      (entries) => {
         entries.forEach((entry) => setIsActiveInView(entry.isIntersecting));
       },
       { threshold: 0.15 }
     );
 
     io.observe(el);
-    return () => io.disconnect();
+    activeIo.observe(el);
+    return () => {
+      io.disconnect();
+      activeIo.disconnect();
+    };
   }, []);
 
+  // Cycle random ambient photo ONLY while this month is actively on screen
   useEffect(() => {
     if (!isActiveInView || ambientPhotos.length <= 1) return;
 
@@ -338,7 +353,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
         if (next === prev) next = (prev + 1) % ambientPhotos.length;
         return next;
       });
-    }, 4500);
+    }, 5200);
 
     return () => window.clearInterval(interval);
   }, [isActiveInView, ambientPhotos.length]);
@@ -367,7 +382,10 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onToggle: (self) => {
-            if (self.isActive) setIsActiveInView(true);
+            if (self.isActive) {
+              setIsNearView(true);
+              setIsActiveInView(true);
+            }
           },
           onUpdate: (self) => {
             const p = self.progress;
@@ -418,14 +436,14 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
         ref={desktopPinRef}
         className="relative hidden h-svh w-full flex-col justify-center overflow-hidden bg-gradient-to-r from-[#EDE0E4] via-[#F2E4E8] to-[#F7ECEF]/90 md:flex"
       >
-        {/* Warm champagne / rose bloom glow behind right-half ambient photo */}
+        {/* Warm champagne / rose bloom glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 top-1/2 z-0 h-[90%] w-[58%] -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.28)_0%,rgba(200,62,89,0.2)_42%,transparent_72%)] blur-3xl"
+          className="pointer-events-none absolute -right-10 top-1/2 z-0 h-[90%] w-[58%] -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.26)_0%,rgba(200,62,89,0.18)_45%,transparent_72%)]"
         />
 
-        {/* Right-Half Bright, Dreamy Blended Ambient Photo */}
-        {currentAmbient && (
+        {/* Right-Half Ambient Photo — ONLY rendered when near viewport */}
+        {isNearView && currentAmbient && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute right-0 top-0 z-0 h-full w-[56%] overflow-hidden"
@@ -441,18 +459,19 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
                 key={`${stack.monthKey}-${currentAmbient.id}`}
                 src={getMediaUrl(currentAmbient.path)}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 0.72, scale: 1.11 }}
+                animate={{ opacity: 0.72, scale: 1.1 }}
                 exit={{ opacity: 0 }}
                 transition={{
-                  opacity: { duration: 1.5, ease: 'easeInOut' },
+                  opacity: { duration: 1.4, ease: 'easeInOut' },
                   scale: { duration: 5.5, ease: 'linear' },
                 }}
-                className="h-full w-full object-cover blur-[5px] brightness-110 saturate-[1.15]"
+                className="h-full w-full object-cover blur-[4px] brightness-110 saturate-[1.12] will-change-transform"
               />
             </AnimatePresence>
 
-            {/* Subtle left/edge romantic blush feather so left side stays soft & calm */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#EDE0E4]/85 via-[#F2E4E8]/28 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#EDE0E4]/50 via-transparent to-[#EDE0E4]/45" />
           </div>
@@ -468,7 +487,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
                   <span>Month {String(monthIndex + 1).padStart(2, '0')} · Scrapbook</span>
                 </span>
                 {isEngagementMonth && (
-                  <span className="rounded-full border border-[#D4AF37] bg-[#FFFCF9]/92 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9E2941] shadow-sm">
+                  <span className="rounded-full border border-[#D4AF37] bg-[#FFFCF9]/95 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9E2941] shadow-sm">
                     The Month You Said Yes 💍
                   </span>
                 )}
@@ -478,7 +497,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
               </h3>
             </div>
 
-            <div className="mt-10 flex items-baseline gap-2 rounded-full border border-[#FFFCF9]/70 bg-[#FFFCF9]/55 px-4 py-1 font-serif italic backdrop-blur-sm">
+            <div className="mt-10 flex items-baseline gap-2 rounded-full border border-[#FFFCF9]/80 bg-[#FFFCF9]/82 px-4 py-1 font-serif italic shadow-sm">
               <span className="text-2xl font-medium text-[#C83E59]">
                 {String(activeItemNum).padStart(2, '0')}
               </span>
@@ -506,7 +525,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
               index={idx}
               monthName={stack.month}
               isEngagementMonth={isEngagementMonth}
-              eagerLoad={idx < 8}
+              eagerLoad={monthIndex === 0 && idx < 3}
               onClick={(e) => onSelectItem(stack, idx, e)}
               onHoverHold={onHoverHold}
             />
@@ -525,7 +544,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
 
       {/* ---------------- MOBILE OPEN POLAROID SWIPE LAYOUT ---------------- */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[#EDE0E4] via-[#F2E4E8] to-[#F7ECEF]/90 py-16 md:hidden">
-        {currentAmbient && (
+        {isNearView && currentAmbient && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute right-0 top-0 z-0 h-full w-[64%] overflow-hidden"
@@ -536,21 +555,13 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
                 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 28%, black 65%)',
             }}
           >
-            <AnimatePresence mode="wait">
-              <motion.img
-                key={`mob-${stack.monthKey}-${currentAmbient.id}`}
-                src={getMediaUrl(currentAmbient.path)}
-                alt=""
-                initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 0.65, scale: 1.1 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  opacity: { duration: 1.4, ease: 'easeInOut' },
-                  scale: { duration: 5.5, ease: 'linear' },
-                }}
-                className="h-full w-full object-cover blur-[5px] brightness-110 saturate-[1.15]"
-              />
-            </AnimatePresence>
+            <img
+              src={getMediaUrl(currentAmbient.path)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full scale-105 object-cover opacity-55 blur-[3px] brightness-110"
+            />
             <div className="absolute inset-0 bg-gradient-to-r from-[#EDE0E4]/85 via-[#F2E4E8]/35 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#EDE0E4]/60 via-transparent to-[#EDE0E4]/60" />
           </div>
@@ -567,7 +578,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
                 {stack.month}
               </h3>
               {isEngagementMonth && (
-                <span className="mt-1 inline-block rounded-full border border-[#D4AF37] bg-[#FFFCF9]/92 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9E2941]">
+                <span className="mt-1 inline-block rounded-full border border-[#D4AF37] bg-[#FFFCF9]/95 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9E2941]">
                   The Month You Said Yes 💍
                 </span>
               )}
@@ -596,16 +607,15 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
               index={idx}
               monthName={stack.month}
               isEngagementMonth={isEngagementMonth}
-              eagerLoad={idx < 4}
+              eagerLoad={monthIndex === 0 && idx < 2}
               onClick={(e) => onSelectItem(stack, idx, e)}
               onHoverHold={onHoverHold}
             />
           ))}
         </div>
 
-        <p className="relative z-10 mt-1 flex items-center gap-1.5 px-6 text-[10px] uppercase tracking-[0.24em] text-[#9E2941]">
-          <MapPin className="h-3 w-3 text-[#C83E59]" />
-          <span>Swipe right to flip through {stack.month} →</span>
+        <p className="relative z-10 mt-1 px-6 text-[10px] uppercase tracking-[0.24em] text-[#9E2941]">
+          Swipe right to flip through {stack.month} →
         </p>
       </div>
     </section>

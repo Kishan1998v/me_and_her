@@ -168,13 +168,13 @@ export const STORY_DATA: StoryData = {
 
   prologue: {
     eyebrow: 'A Love-Heart Keepsake · December 31, 2026',
-    headlineLine1: 'Started 2026 as my girlfriend...',
-    headlineLine2: 'Ending it as my fiancée.',
+    headlineLine1: 'Started 2026 with my girlfriend...',
+    headlineLine2: 'Ending 2026 as my fiancée.',
     subtitle:
-      'Every laugh, every stolen glance, every photo stamped in time that led to November 29—before midnight welcomes our first year as fiancés, let us relive the year that changed everything.',
+      'Every laugh since 2023, every stolen glance, every photo stamped in time that led to November 29—before midnight welcomes our first year as fiancés, let us relive the year that changed everything.',
     ctaLabel: 'Walk Through Our Year',
     ctaSubtext: 'Choose our soundtrack next',
-    dateStamp: '01 · 01 · 2026 — 11 · 29 · 2026 — 12 · 31 · 2026',
+    dateStamp: '2023 — 11 · 29 · 2026 — 12 · 31 · 2026',
   },
 
   soundtrack: {
