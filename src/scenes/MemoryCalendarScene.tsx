@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronLeft, ChevronRight, MapPin, Sparkles, X } from 'lucide-react';
@@ -549,102 +550,107 @@ export function MemoryCalendarScene({ onModalChange }: MemoryCalendarSceneProps)
       />
 
       {/* ---------------- CURATED MILESTONE LIGHTBOX (E.G. NOV 29 & DEC 31) ---------------- */}
-      {activeMilestone && selectedCuratedIdx !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="calendar-lightbox-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B1419]/62 p-4 backdrop-blur-sm sm:p-6"
-          onClick={() => setSelectedCuratedIdx(null)}
-        >
+      {activeMilestone &&
+        selectedCuratedIdx !== null &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            ref={lightboxRef}
-            onClick={(e) => e.stopPropagation()}
-            className={`relative flex max-h-[90svh] w-full max-w-4xl flex-col overflow-hidden rounded-sm md:grid md:grid-cols-12 ${
-              activeMilestone.isEngagement ? 'engagement-frame' : 'letter-sheet'
-            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-lightbox-title"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-[#2B1419]/68 p-4 backdrop-blur-sm sm:p-6"
+            onClick={() => setSelectedCuratedIdx(null)}
           >
-            <button
-              type="button"
-              onClick={() => setSelectedCuratedIdx(null)}
-              aria-label="Close memory lightbox"
-              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#2B1419]/15 bg-[#FFF5F7]/90 text-[#2B1419] backdrop-blur-sm transition-colors hover:border-[#C83E59]"
+            <div
+              ref={lightboxRef}
+              onClick={(e) => e.stopPropagation()}
+              className={`relative flex max-h-[90svh] w-full max-w-4xl flex-col overflow-hidden rounded-sm md:grid md:grid-cols-12 ${
+                activeMilestone.isEngagement ? 'engagement-frame' : 'letter-sheet'
+              }`}
             >
-              <X className="h-4 w-4" strokeWidth={1.5} />
-            </button>
+              <button
+                type="button"
+                onClick={() => setSelectedCuratedIdx(null)}
+                aria-label="Close memory lightbox"
+                title="Close (Esc)"
+                className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#2B1419]/25 bg-[#FFF5F7]/95 text-[#2B1419] shadow-md backdrop-blur-sm transition-all hover:scale-105 hover:border-[#C83E59] hover:bg-[#C83E59] hover:text-[#FFF5F7]"
+              >
+                <X className="h-4.5 w-4.5" strokeWidth={2} />
+              </button>
 
-            <div className="shrink-0 md:col-span-6">
-              <EditorialImage
-                src={activeMilestone.image}
-                alt={activeMilestone.imageAlt}
-                fallbackLabel={activeMilestone.title}
-                className="aspect-[16/10] w-full md:aspect-auto md:h-full"
-              />
-            </div>
+              <div className="shrink-0 md:col-span-6">
+                <EditorialImage
+                  src={activeMilestone.image}
+                  alt={activeMilestone.imageAlt}
+                  fallbackLabel={activeMilestone.title}
+                  className="aspect-[16/10] w-full md:aspect-auto md:h-full"
+                />
+              </div>
 
-            <div className="flex flex-col justify-between overflow-y-auto p-6 sm:p-9 md:col-span-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-[0.28em] text-[#A6841F]">
-                  {activeMilestone.isEngagement && (
-                    <EngagementRingIcon className="h-4 w-4 text-[#D4AF37]" />
-                  )}
-                  <span>{activeMilestone.shortTag}</span>
-                  <span className="h-1 w-1 rounded-full bg-[#C83E59]" />
-                  <span>
-                    {selectedCuratedIdx + 1} / {curatedList.length}
-                  </span>
-                </div>
+              <div className="flex flex-col justify-between overflow-y-auto p-6 sm:p-9 md:col-span-6">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-[0.28em] text-[#A6841F]">
+                    {activeMilestone.isEngagement && (
+                      <EngagementRingIcon className="h-4 w-4 text-[#D4AF37]" />
+                    )}
+                    <span>{activeMilestone.shortTag}</span>
+                    <span className="h-1 w-1 rounded-full bg-[#C83E59]" />
+                    <span>
+                      {selectedCuratedIdx + 1} / {curatedList.length}
+                    </span>
+                  </div>
 
-                <p className="mt-4 font-serif text-lg italic text-[#9E2941]">
-                  {formatReadableDate(activeMilestone.date)}
-                </p>
-                <h3
-                  id="calendar-lightbox-title"
-                  className="mt-1 font-serif text-3xl font-light leading-tight text-[#2B1419] sm:text-4xl"
-                >
-                  {activeMilestone.title}
-                </h3>
-
-                {activeMilestone.isEngagement && (
-                  <p className="mt-2 font-script text-2xl text-[#D4AF37]">
-                    Girlfriend to Fiancée
+                  <p className="mt-4 font-serif text-lg italic text-[#9E2941]">
+                    {formatReadableDate(activeMilestone.date)}
                   </p>
-                )}
+                  <h3
+                    id="calendar-lightbox-title"
+                    className="mt-1 font-serif text-3xl font-light leading-tight text-[#2B1419] sm:text-4xl"
+                  >
+                    {activeMilestone.title}
+                  </h3>
 
-                <div className="mt-3 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-[#8C646D]">
-                  <MapPin className="h-3.5 w-3.5 text-[#C83E59]" strokeWidth={1.6} />
-                  <span>{activeMilestone.location}</span>
+                  {activeMilestone.isEngagement && (
+                    <p className="mt-2 font-script text-2xl text-[#D4AF37]">
+                      Girlfriend to Fiancée
+                    </p>
+                  )}
+
+                  <div className="mt-3 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-[#8C646D]">
+                    <MapPin className="h-3.5 w-3.5 text-[#C83E59]" strokeWidth={1.6} />
+                    <span>{activeMilestone.location}</span>
+                  </div>
+
+                  <div className="gold-rule-left my-5 w-24" />
+                  <p className="text-[14px] font-light leading-[1.82] text-[#5A333B]">
+                    {activeMilestone.story}
+                  </p>
                 </div>
 
-                <div className="gold-rule-left my-5 w-24" />
-                <p className="text-[14px] font-light leading-[1.82] text-[#5A333B]">
-                  {activeMilestone.story}
-                </p>
-              </div>
+                <div className="mt-8 flex items-center justify-between border-t border-[#D4AF37]/22 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => navigateLightbox(-1)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#5A333B] transition-colors hover:text-[#A6841F]"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                    <span>Previous</span>
+                  </button>
 
-              <div className="mt-8 flex items-center justify-between border-t border-[#D4AF37]/22 pt-5">
-                <button
-                  type="button"
-                  onClick={() => navigateLightbox(-1)}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#5A333B] transition-colors hover:text-[#A6841F]"
-                >
-                  <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-                  <span>Previous</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateLightbox(1)}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#5A333B] transition-colors hover:text-[#A6841F]"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateLightbox(1)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#5A333B] transition-colors hover:text-[#A6841F]"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

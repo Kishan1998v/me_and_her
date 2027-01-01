@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
@@ -128,7 +129,7 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
     }
   };
 
-  return (
+  const lightboxContent = (
     <AnimatePresence>
       {stack && current && (
         <motion.div
@@ -140,7 +141,7 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
           exit={{ opacity: 0 }}
           transition={{ duration: 0.28 }}
           onClick={onClose}
-          className="fixed inset-0 z-[70] flex flex-col justify-between bg-[#12070A]/96 px-4 py-4 text-[#FFF5F7] backdrop-blur-xl sm:px-8 sm:py-6"
+          className="fixed inset-0 z-[90] flex flex-col justify-between bg-[#12070A]/96 px-4 py-4 text-[#FFF5F7] backdrop-blur-xl sm:px-8 sm:py-6"
         >
           {/* Subtle romantic radial glow behind dark canvas */}
           <div
@@ -185,9 +186,10 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
                 type="button"
                 onClick={onClose}
                 aria-label="Close lightbox"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#FFF5F7]/20 bg-[#FFF5F7]/10 text-[#FFF5F7] transition-colors hover:border-[#D4AF37] hover:bg-[#FFF5F7]/20"
+                title="Close (Esc)"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#FFF5F7]/45 bg-[#FFF5F7]/15 text-[#FFF5F7] shadow-[0_6px_20px_-6px_rgba(0,0,0,0.6)] backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-[#EDD47C] hover:bg-[#C83E59] sm:h-11 sm:w-11"
               >
-                <X className="h-4 w-4" strokeWidth={1.6} />
+                <X className="h-5 w-5" strokeWidth={2.2} />
               </button>
             </div>
           </div>
@@ -203,9 +205,9 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
                 type="button"
                 onClick={() => go(-1)}
                 aria-label="Previous memory"
-                className="absolute left-0 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#FFF5F7]/18 bg-[#12070A]/65 text-[#FFF5F7] backdrop-blur-md transition-all hover:scale-105 hover:border-[#D4AF37] hover:bg-[#C83E59]/55 sm:left-2"
+                className="absolute left-0 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#FFF5F7]/30 bg-[#12070A]/80 text-[#FFF5F7] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#D4AF37] hover:bg-[#C83E59]/75 sm:left-2"
               >
-                <ChevronLeft className="h-5 w-5" strokeWidth={1.6} />
+                <ChevronLeft className="h-5 w-5" strokeWidth={1.8} />
               </button>
             )}
 
@@ -272,9 +274,9 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
                 type="button"
                 onClick={() => go(1)}
                 aria-label="Next memory"
-                className="absolute right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#FFF5F7]/18 bg-[#12070A]/65 text-[#FFF5F7] backdrop-blur-md transition-all hover:scale-105 hover:border-[#D4AF37] hover:bg-[#C83E59]/55 sm:right-2"
+                className="absolute right-0 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#FFF5F7]/30 bg-[#12070A]/80 text-[#FFF5F7] shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-[#D4AF37] hover:bg-[#C83E59]/75 sm:right-2"
               >
-                <ChevronRight className="h-5 w-5" strokeWidth={1.6} />
+                <ChevronRight className="h-5 w-5" strokeWidth={1.8} />
               </button>
             )}
           </div>
@@ -358,5 +360,8 @@ export function MemoryLightbox({ stack, initialIndex = 0, onClose }: MemoryLight
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(lightboxContent, document.body);
 }
 

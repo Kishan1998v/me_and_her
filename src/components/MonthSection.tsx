@@ -1,18 +1,20 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Film, Heart, Play, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
 import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
 import { EditorialImage } from './EditorialImage';
+import { MonthSwitcher, type MonthNavOption } from './MonthSwitcher';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface MonthSectionProps {
   stack: MonthlyMemoryStack;
   monthIndex: number;
+  monthNavOptions: MonthNavOption[];
+  onNavigateMonth: (elementId: string) => void;
   onSelectItem: (stack: MonthlyMemoryStack, itemIndex: number, e: React.MouseEvent<HTMLElement>) => void;
   onHoverHold: (reason: string, active: boolean) => void;
 }
@@ -292,16 +294,28 @@ const PolaroidCard = memo(function PolaroidCard({
   );
 });
 
-export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: MonthSectionProps) {
+export function MonthSection({
+  stack,
+  monthIndex,
+  monthNavOptions,
+  onNavigateMonth,
+  onSelectItem,
+  onHoverHold,
+}: MonthSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const desktopPinRef = useRef<HTMLDivElement | null>(null);
   const desktopTrackRef = useRef<HTMLDivElement | null>(null);
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
 
+  // Zero-re-render DOM refs for buttery 60fps scroll updates (no React setState storm!)
+  const desktopBarRef = useRef<HTMLDivElement | null>(null);
+  const desktopCounterRef = useRef<HTMLSpanElement | null>(null);
+  const mobileBarRef = useRef<HTMLDivElement | null>(null);
+  const mobileCounterRef = useRef<HTMLSpanElement | null>(null);
+  const lastActiveNumRef = useRef(1);
+
   const [isActiveInView, setIsActiveInView] = useState(monthIndex === 0);
   const [isNearView, setIsNearView] = useState(monthIndex === 0);
-  const [progress, setProgress] = useState(0);
-  const [activeItemNum, setActiveItemNum] = useState(1);
 
   const isEngagementMonth = stack.monthKey === '2026-11';
   const totalItems = stack.items.length;
@@ -325,7 +339,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
           if (!entry.isIntersecting) setIsActiveInView(false);
         });
       },
-      { rootMargin: '500px 0px', threshold: 0.01 }
+      { rootMargin: '700px 0px', threshold: 0.01 }
     );
 
     const activeIo = new IntersectionObserver(
@@ -353,12 +367,12 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
         if (next === prev) next = (prev + 1) % ambientPhotos.length;
         return next;
       });
-    }, 5200);
+    }, 5800);
 
     return () => window.clearInterval(interval);
   }, [isActiveInView, ambientPhotos.length]);
 
-  // Desktop GSAP pinned horizontal scroll per month
+  // Desktop GSAP pinned horizontal scroll per month (zero React state updates per frame!)
   useEffect(() => {
     const pinEl = desktopPinRef.current;
     const track = desktopTrackRef.current;
@@ -368,34 +382,40 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
 
     mm.add('(min-width: 768px)', () => {
       const getScrollAmount = () => Math.max(0, track.scrollWidth - window.innerWidth + 180);
-      const getEndDistance = () => `+=${Math.max(getScrollAmount(), 420)}`;
+      const getEndDistance = () => `+=${Math.max(getScrollAmount() * 1.2, 520)}`;
 
       const tween = gsap.to(track, {
         x: () => -getScrollAmount(),
         ease: 'none',
+        force3D: true,
         scrollTrigger: {
           trigger: pinEl,
           start: 'top top',
           end: getEndDistance,
           pin: true,
-          scrub: 0.35,
+          scrub: 0.9,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onToggle: (self) => {
-            if (self.isActive) {
-              setIsNearView(true);
-              setIsActiveInView(true);
-            }
-          },
           onUpdate: (self) => {
-            const p = self.progress;
-            setProgress(p);
-            setActiveItemNum(Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1)));
+            const p = Math.max(0.04, self.progress);
+            if (desktopBarRef.current) {
+              desktopBarRef.current.style.transform = `scaleX(${p})`;
+            }
+            const num = Math.min(
+              totalItems,
+              Math.max(1, Math.round(self.progress * (totalItems - 1)) + 1)
+            );
+            if (num !== lastActiveNumRef.current) {
+              lastActiveNumRef.current = num;
+              if (desktopCounterRef.current) {
+                desktopCounterRef.current.textContent = String(num).padStart(2, '0');
+              }
+            }
           },
         },
       });
 
-      const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 320);
+      const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 420);
 
       return () => {
         window.clearTimeout(refreshTimer);
@@ -406,7 +426,7 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
     return () => mm.revert();
   }, [totalItems]);
 
-  // Mobile horizontal carousel tracking
+  // Mobile horizontal carousel tracking via refs (zero React re-renders!)
   useEffect(() => {
     const scroller = mobileScrollRef.current;
     if (!scroller) return;
@@ -414,22 +434,27 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
     const handleScroll = () => {
       const max = Math.max(1, scroller.scrollWidth - scroller.clientWidth);
       const p = Math.max(0, Math.min(1, scroller.scrollLeft / max));
-      setProgress(p);
-      setActiveItemNum(Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1)));
+      if (mobileBarRef.current) {
+        mobileBarRef.current.style.transform = `scaleX(${Math.max(0.05, p)})`;
+      }
+      const num = Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1));
+      if (mobileCounterRef.current) {
+        mobileCounterRef.current.textContent = `${num} / ${totalItems}`;
+      }
     };
 
     scroller.addEventListener('scroll', handleScroll, { passive: true });
     return () => scroller.removeEventListener('scroll', handleScroll);
   }, [totalItems]);
 
-  const progressPct = Math.round(progress * 100);
+  const sectionDomId = `month-${stack.monthKey}`;
 
   return (
     <section
       ref={sectionRef}
-      id={`month-${stack.monthKey}`}
+      id={sectionDomId}
       aria-label={`${stack.month} open Polaroid gallery`}
-      className="relative z-10 w-full overflow-hidden border-t border-[#D98A9C]/25 bg-[#EDE0E4]"
+      className="relative z-10 w-full border-t border-[#D98A9C]/25 bg-[#EDE0E4]"
     >
       {/* ---------------- DESKTOP PINNED 100VH MONTH GALLERY ---------------- */}
       <div
@@ -439,10 +464,10 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
         {/* Warm champagne / rose bloom glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 top-1/2 z-0 h-[90%] w-[58%] -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.26)_0%,rgba(200,62,89,0.18)_45%,transparent_72%)]"
+          className="pointer-events-none absolute -right-10 top-1/2 z-0 h-[90%] w-[58%] -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.24)_0%,rgba(200,62,89,0.16)_45%,transparent_72%)]"
         />
 
-        {/* Right-Half Ambient Photo — ONLY rendered when near viewport */}
+        {/* Right-Half Ambient Photo — lightweight GPU crossfade (no per-frame filter repaint!) */}
         {isNearView && currentAmbient && (
           <div
             aria-hidden="true"
@@ -454,30 +479,21 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
                 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 28%, black 65%)',
             }}
           >
-            <AnimatePresence mode="wait">
-              <motion.img
-                key={`${stack.monthKey}-${currentAmbient.id}`}
-                src={getMediaUrl(currentAmbient.path)}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 0.72, scale: 1.1 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  opacity: { duration: 1.4, ease: 'easeInOut' },
-                  scale: { duration: 5.5, ease: 'linear' },
-                }}
-                className="h-full w-full object-cover blur-[4px] brightness-110 saturate-[1.12] will-change-transform"
-              />
-            </AnimatePresence>
+            <img
+              key={`${stack.monthKey}-${currentAmbient.id}`}
+              src={getMediaUrl(currentAmbient.path)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full scale-105 object-cover opacity-60 transition-opacity duration-[1400ms] ease-in-out"
+            />
 
-            <div className="absolute inset-0 bg-gradient-to-r from-[#EDE0E4]/85 via-[#F2E4E8]/28 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#EDE0E4]/50 via-transparent to-[#EDE0E4]/45" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#EDE0E4]/88 via-[#F2E4E8]/34 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#EDE0E4]/55 via-transparent to-[#EDE0E4]/45" />
           </div>
         )}
 
-        {/* Editorial Top-Left Month Header + Counter + Progress Bar */}
+        {/* Editorial Top-Left Month Header + Counter + GPU ScaleX Progress Bar */}
         <div className="pointer-events-none absolute inset-x-0 top-9 z-20 flex flex-col gap-3 px-10 lg:top-10 lg:px-14 xl:px-20">
           <div className="flex flex-wrap items-end justify-between gap-4 pr-10">
             <div>
@@ -498,8 +514,8 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
             </div>
 
             <div className="mt-10 flex items-baseline gap-2 rounded-full border border-[#FFFCF9]/80 bg-[#FFFCF9]/82 px-4 py-1 font-serif italic shadow-sm">
-              <span className="text-2xl font-medium text-[#C83E59]">
-                {String(activeItemNum).padStart(2, '0')}
+              <span ref={desktopCounterRef} className="text-2xl font-medium text-[#C83E59]">
+                01
               </span>
               <span className="text-base text-[#5A333B]">/ {String(totalItems).padStart(2, '0')}</span>
             </div>
@@ -507,16 +523,18 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
 
           <div className="relative h-[2px] w-full max-w-md overflow-hidden rounded-full bg-[#2B1419]/12">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#C83E59] via-[#D98A9C] to-[#D4AF37] transition-[width] duration-75"
-              style={{ width: `${Math.max(4, progressPct)}%` }}
+              ref={desktopBarRef}
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#C83E59] via-[#D98A9C] to-[#D4AF37] will-change-transform"
+              style={{ transform: 'scaleX(0.04)' }}
             />
           </div>
         </div>
 
-        {/* Varied-Size Polaroid Horizontal Track */}
+        {/* Varied-Size Polaroid Horizontal Track (pure GPU translate3d) */}
         <div
           ref={desktopTrackRef}
-          className="relative z-10 flex w-max items-center gap-10 px-12 pb-6 pt-32 will-change-transform lg:gap-12 lg:px-16 xl:px-24"
+          style={{ transform: 'translate3d(0,0,0)' }}
+          className="relative z-10 flex w-max items-center gap-10 px-12 pb-16 pt-32 will-change-transform lg:gap-12 lg:px-16 xl:px-24"
         >
           {stack.items.map((item, idx) => (
             <PolaroidCard
@@ -536,9 +554,19 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
           </div>
         </div>
 
-        <div className="pointer-events-none absolute bottom-6 left-10 z-20 flex items-center gap-3 text-[10px] uppercase tracking-[0.26em] text-[#5A333B] lg:left-14 xl:left-20">
-          <span>Scroll or enable Auto-Glide through {stack.month}</span>
-          <span className="h-[1px] w-12 bg-gradient-to-r from-[#C83E59]/75 to-[#D4AF37]/75" />
+        {/* Bottom-Middle Month Switcher Button */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 flex items-center justify-center">
+          <MonthSwitcher
+            currentId={sectionDomId}
+            options={monthNavOptions}
+            onNavigate={onNavigateMonth}
+            tone="light"
+          />
+        </div>
+
+        <div className="pointer-events-none absolute bottom-7 left-10 z-20 hidden items-center gap-3 text-[10px] uppercase tracking-[0.26em] text-[#5A333B] xl:flex xl:left-16">
+          <span>Scroll gently through {stack.month}</span>
+          <span className="h-[1px] w-10 bg-gradient-to-r from-[#C83E59]/75 to-[#D4AF37]/75" />
         </div>
       </div>
 
@@ -560,9 +588,9 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
               alt=""
               loading="lazy"
               decoding="async"
-              className="h-full w-full scale-105 object-cover opacity-55 blur-[3px] brightness-110"
+              className="h-full w-full scale-105 object-cover opacity-50"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#EDE0E4]/85 via-[#F2E4E8]/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#EDE0E4]/88 via-[#F2E4E8]/35 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#EDE0E4]/60 via-transparent to-[#EDE0E4]/60" />
           </div>
         )}
@@ -583,22 +611,23 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
                 </span>
               )}
             </div>
-            <span className="font-serif text-lg italic text-[#C83E59]">
-              {activeItemNum} / {totalItems}
+            <span ref={mobileCounterRef} className="font-serif text-lg italic text-[#C83E59]">
+              1 / {totalItems}
             </span>
           </div>
 
           <div className="mt-3 h-[2px] w-full overflow-hidden rounded-full bg-[#2B1419]/12">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#C83E59] to-[#D4AF37] transition-[width] duration-100"
-              style={{ width: `${Math.max(5, progressPct)}%` }}
+              ref={mobileBarRef}
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#C83E59] to-[#D4AF37] will-change-transform"
+              style={{ transform: 'scaleX(0.05)' }}
             />
           </div>
         </div>
 
         <div
           ref={mobileScrollRef}
-          className="no-scrollbar relative z-10 mt-8 flex snap-x snap-mandatory items-center gap-7 overflow-x-auto px-8 pb-8 pt-6"
+          className="no-scrollbar relative z-10 mt-8 flex snap-x snap-mandatory items-center gap-7 overflow-x-auto px-8 pb-6 pt-6"
         >
           {stack.items.map((item, idx) => (
             <PolaroidCard
@@ -614,9 +643,19 @@ export function MonthSection({ stack, monthIndex, onSelectItem, onHoverHold }: M
           ))}
         </div>
 
-        <p className="relative z-10 mt-1 px-6 text-[10px] uppercase tracking-[0.24em] text-[#9E2941]">
+        <p className="relative z-10 mt-1 px-6 text-center text-[10px] uppercase tracking-[0.24em] text-[#9E2941]">
           Swipe right to flip through {stack.month} →
         </p>
+
+        {/* Mobile Bottom-Middle Month Switcher */}
+        <div className="relative z-30 mt-5 flex justify-center px-4">
+          <MonthSwitcher
+            currentId={sectionDomId}
+            options={monthNavOptions}
+            onNavigate={onNavigateMonth}
+            tone="light"
+          />
+        </div>
       </div>
     </section>
   );

@@ -3696,20 +3696,6 @@
     "isPlaceholder": false
   },
   {
-    "id": "mem-img-2684-copy-mov",
-    "path": "/memories/IMG_2684%20copy.MOV",
-    "type": "video",
-    "month": "October 2026",
-    "monthKey": "2026-10",
-    "dateLabel": "Oct 2, 2026",
-    "timeLabel": "12:48 PM",
-    "isoDate": "2026-10-02T07:18:23.000Z",
-    "description": "",
-    "location": "",
-    "filename": "IMG_2684 copy.MOV",
-    "isPlaceholder": false
-  },
-  {
     "id": "mem-img-2684-mov",
     "path": "/memories/IMG_2684.MOV",
     "type": "video",
@@ -3833,20 +3819,6 @@
     "description": "",
     "location": "",
     "filename": "IMG_2771.JPG",
-    "isPlaceholder": false
-  },
-  {
-    "id": "mem-img-2776-copy-mov",
-    "path": "/memories/IMG_2776%20copy.MOV",
-    "type": "video",
-    "month": "October 2026",
-    "monthKey": "2026-10",
-    "dateLabel": "Oct 10, 2026",
-    "timeLabel": "11:15 PM",
-    "isoDate": "2026-10-10T17:45:29.000Z",
-    "description": "",
-    "location": "",
-    "filename": "IMG_2776 copy.MOV",
     "isPlaceholder": false
   },
   {
@@ -4690,20 +4662,6 @@
     "isPlaceholder": false
   },
   {
-    "id": "mem-890902ba-7baf-41f2-9c64-98faa1d037d3-copy-mp4",
-    "path": "/memories/890902BA-7BAF-41F2-9C64-98FAA1D037D3%20copy.MP4",
-    "type": "video",
-    "month": "November 2026",
-    "monthKey": "2026-11",
-    "dateLabel": "Nov 9, 2026",
-    "timeLabel": "12:40 PM",
-    "isoDate": "2026-11-09T07:10:01.000Z",
-    "description": "",
-    "location": "",
-    "filename": "890902BA-7BAF-41F2-9C64-98FAA1D037D3 copy.MP4",
-    "isPlaceholder": false
-  },
-  {
     "id": "mem-890902ba-7baf-41f2-9c64-98faa1d037d3-mp4",
     "path": "/memories/890902BA-7BAF-41F2-9C64-98FAA1D037D3.MP4",
     "type": "video",
@@ -4729,20 +4687,6 @@
     "description": "",
     "location": "",
     "filename": "IMG_3308.JPG",
-    "isPlaceholder": false
-  },
-  {
-    "id": "mem-c8292dbe-00fe-4af6-899a-97036b403d92-copy-mp4",
-    "path": "/memories/C8292DBE-00FE-4AF6-899A-97036B403D92%20copy.MP4",
-    "type": "video",
-    "month": "November 2026",
-    "monthKey": "2026-11",
-    "dateLabel": "Nov 19, 2026",
-    "timeLabel": "7:15 AM",
-    "isoDate": "2026-11-19T01:45:25.000Z",
-    "description": "",
-    "location": "",
-    "filename": "C8292DBE-00FE-4AF6-899A-97036B403D92 copy.MP4",
     "isPlaceholder": false
   },
   {
@@ -4774,20 +4718,6 @@
     "isPlaceholder": false
   },
   {
-    "id": "mem-img-3534-copy-mov",
-    "path": "/memories/IMG_3534%20copy.MOV",
-    "type": "video",
-    "month": "November 2026",
-    "monthKey": "2026-11",
-    "dateLabel": "Nov 28, 2026",
-    "timeLabel": "7:24 PM",
-    "isoDate": "2026-11-28T13:54:42.000Z",
-    "description": "",
-    "location": "",
-    "filename": "IMG_3534 copy.MOV",
-    "isPlaceholder": false
-  },
-  {
     "id": "mem-img-3534-mov",
     "path": "/memories/IMG_3534.MOV",
     "type": "video",
@@ -4799,20 +4729,6 @@
     "description": "",
     "location": "",
     "filename": "IMG_3534.MOV",
-    "isPlaceholder": false
-  },
-  {
-    "id": "mem-img-3535-copy-mov",
-    "path": "/memories/IMG_3535%20copy.MOV",
-    "type": "video",
-    "month": "November 2026",
-    "monthKey": "2026-11",
-    "dateLabel": "Nov 28, 2026",
-    "timeLabel": "9:56 PM",
-    "isoDate": "2026-11-28T16:26:30.000Z",
-    "description": "",
-    "location": "",
-    "filename": "IMG_3535 copy.MOV",
     "isPlaceholder": false
   },
   {

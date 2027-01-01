@@ -271,6 +271,14 @@ async function scan() {
     const filename = entry.name;
     if (filename.startsWith('.') || filename.toLowerCase() === 'readme.txt') continue;
 
+    // Skip macOS duplicate files like "IMG_2684 copy.MOV" when the original exists
+    if (/ copy\./i.test(filename)) {
+      const originalName = filename.replace(/ copy(\.[^.]+)$/i, '$1');
+      if (entries.some((e) => e.isFile() && e.name.toLowerCase() === originalName.toLowerCase())) {
+        continue;
+      }
+    }
+
     const ext = path.extname(filename).toLowerCase();
     const baseName = path.basename(filename, path.extname(filename));
     const fullPath = path.join(MEMORIES_DIR, filename);

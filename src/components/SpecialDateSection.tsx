@@ -6,11 +6,14 @@ import type { MemoryItem, MonthlyMemoryStack } from '../types/memory';
 import { getMediaUrl } from '../utils/mediaUrl';
 import { useMusic } from '../context/MusicContext';
 import { EditorialImage } from './EditorialImage';
+import { MonthSwitcher, type MonthNavOption } from './MonthSwitcher';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface SpecialDateSectionProps {
   stack: MonthlyMemoryStack;
+  monthNavOptions: MonthNavOption[];
+  onNavigateMonth: (elementId: string) => void;
   onSelectItem: (stack: MonthlyMemoryStack, itemIndex: number, e: React.MouseEvent<HTMLElement>) => void;
   onHoverHold: (reason: string, active: boolean) => void;
   onDarkModeChange?: (isDark: boolean) => void;
@@ -329,6 +332,8 @@ const DarkPolaroidCard = memo(function DarkPolaroidCard({
 
 export function SpecialDateSection({
   stack,
+  monthNavOptions,
+  onNavigateMonth,
   onSelectItem,
   onHoverHold,
   onDarkModeChange,
@@ -339,10 +344,15 @@ export function SpecialDateSection({
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
 
+  // Zero-re-render DOM refs for buttery 60fps scroll updates
+  const desktopBarRef = useRef<HTMLDivElement | null>(null);
+  const desktopCounterRef = useRef<HTMLSpanElement | null>(null);
+  const mobileBarRef = useRef<HTMLDivElement | null>(null);
+  const mobileCounterRef = useRef<HTMLSpanElement | null>(null);
+  const lastActiveNumRef = useRef(1);
+
   const [inView, setInView] = useState(false);
   const [nearView, setNearView] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [activeItemNum, setActiveItemNum] = useState(1);
 
   const videos = useMemo(() => stack.items.filter((i) => i.type === 'video'), [stack.items]);
   const [bgVidIdx, setBgVidIdx] = useState(0);
@@ -357,7 +367,7 @@ export function SpecialDateSection({
       (entries) => {
         entries.forEach((entry) => setNearView(entry.isIntersecting));
       },
-      { rootMargin: '400px 0px', threshold: 0.01 }
+      { rootMargin: '650px 0px', threshold: 0.01 }
     );
 
     const activeIo = new IntersectionObserver(
@@ -395,33 +405,40 @@ export function SpecialDateSection({
 
     mm.add('(min-width: 768px)', () => {
       const getScrollAmount = () => Math.max(0, track.scrollWidth - window.innerWidth + 180);
-      const getEndDistance = () => `+=${Math.max(getScrollAmount(), 420)}`;
+      const getEndDistance = () => `+=${Math.max(getScrollAmount() * 1.2, 520)}`;
 
       const tween = gsap.to(track, {
         x: () => -getScrollAmount(),
         ease: 'none',
+        force3D: true,
         scrollTrigger: {
           trigger: pinEl,
           start: 'top top',
           end: getEndDistance,
           pin: true,
-          scrub: 0.35,
+          scrub: 0.9,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onToggle: (self) => {
-            setNearView(self.isActive);
-            setInView(self.isActive);
-            onDarkModeChange?.(self.isActive);
-          },
           onUpdate: (self) => {
-            const p = self.progress;
-            setProgress(p);
-            setActiveItemNum(Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1)));
+            const p = Math.max(0.04, self.progress);
+            if (desktopBarRef.current) {
+              desktopBarRef.current.style.transform = `scaleX(${p})`;
+            }
+            const num = Math.min(
+              totalItems,
+              Math.max(1, Math.round(self.progress * (totalItems - 1)) + 1)
+            );
+            if (num !== lastActiveNumRef.current) {
+              lastActiveNumRef.current = num;
+              if (desktopCounterRef.current) {
+                desktopCounterRef.current.textContent = String(num).padStart(2, '0');
+              }
+            }
           },
         },
       });
 
-      const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 350);
+      const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 450);
       return () => {
         window.clearTimeout(refreshTimer);
         tween.kill();
@@ -429,7 +446,7 @@ export function SpecialDateSection({
     });
 
     return () => mm.revert();
-  }, [totalItems, onDarkModeChange]);
+  }, [totalItems]);
 
   useEffect(() => {
     const scroller = mobileScrollRef.current;
@@ -438,21 +455,24 @@ export function SpecialDateSection({
     const onScroll = () => {
       const max = Math.max(1, scroller.scrollWidth - scroller.clientWidth);
       const p = Math.max(0, Math.min(1, scroller.scrollLeft / max));
-      setProgress(p);
-      setActiveItemNum(Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1)));
+      if (mobileBarRef.current) {
+        mobileBarRef.current.style.transform = `scaleX(${Math.max(0.05, p)})`;
+      }
+      const num = Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1));
+      if (mobileCounterRef.current) {
+        mobileCounterRef.current.textContent = `${num} / ${totalItems}`;
+      }
     };
     scroller.addEventListener('scroll', onScroll, { passive: true });
     return () => scroller.removeEventListener('scroll', onScroll);
   }, [totalItems]);
-
-  const progressPct = Math.round(progress * 100);
 
   return (
     <section
       ref={sectionRef}
       id="special-date-sep-14"
       aria-label="Special Date: September 14, 2026"
-      className="relative z-10 w-full overflow-hidden bg-[#0E0509] text-white"
+      className="relative z-10 w-full bg-[#0E0509] text-white"
     >
       <div
         aria-hidden="true"
@@ -504,8 +524,8 @@ export function SpecialDateSection({
             </div>
 
             <div className="mt-10 flex items-baseline gap-2 rounded-full border border-white/25 bg-black/40 px-4 py-1 font-serif italic">
-              <span className="text-2xl font-medium text-white">
-                {String(activeItemNum).padStart(2, '0')}
+              <span ref={desktopCounterRef} className="text-2xl font-medium text-white">
+                01
               </span>
               <span className="text-base text-white/70">/ {String(totalItems).padStart(2, '0')}</span>
             </div>
@@ -513,15 +533,17 @@ export function SpecialDateSection({
 
           <div className="relative h-[2px] w-full max-w-md overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-white via-[#F2CCD4] to-white transition-[width] duration-75"
-              style={{ width: `${Math.max(4, progressPct)}%` }}
+              ref={desktopBarRef}
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-white via-[#F2CCD4] to-white will-change-transform"
+              style={{ transform: 'scaleX(0.04)' }}
             />
           </div>
         </div>
 
         <div
           ref={desktopTrackRef}
-          className="relative z-10 flex w-max items-center gap-10 px-12 pb-8 pt-36 will-change-transform lg:gap-12 lg:px-16 xl:px-24"
+          style={{ transform: 'translate3d(0,0,0)' }}
+          className="relative z-10 flex w-max items-center gap-10 px-12 pb-16 pt-36 will-change-transform lg:gap-12 lg:px-16 xl:px-24"
         >
           {stack.items.map((item, idx) => (
             <DarkPolaroidCard
@@ -536,6 +558,16 @@ export function SpecialDateSection({
           <div className="flex w-32 shrink-0 items-center justify-center pr-10">
             <span className="font-script text-5xl text-white/85">love</span>
           </div>
+        </div>
+
+        {/* Bottom-Middle Month Switcher */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 flex items-center justify-center">
+          <MonthSwitcher
+            currentId="special-date-sep-14"
+            options={monthNavOptions}
+            onNavigate={onNavigateMonth}
+            tone="dark"
+          />
         </div>
 
         {videos.length > 1 && (
@@ -556,9 +588,9 @@ export function SpecialDateSection({
           </div>
         )}
 
-        <div className="pointer-events-none absolute bottom-6 left-10 z-20 flex items-center gap-3 text-[10px] uppercase tracking-[0.26em] text-white/75 lg:left-14 xl:left-20">
+        <div className="pointer-events-none absolute bottom-7 left-10 z-20 hidden items-center gap-3 text-[10px] uppercase tracking-[0.26em] text-white/75 xl:flex xl:left-16">
           <Heart className="h-3 w-3 fill-white text-white" />
-          <span>32 photos · 6 videos · IMG 2249 — 2299</span>
+          <span>IMG 2249 — 2299</span>
         </div>
       </div>
 
@@ -591,21 +623,22 @@ export function SpecialDateSection({
             <h3 className="font-serif text-4xl font-light italic text-white">
               Our Midnight Date Reel
             </h3>
-            <span className="font-serif text-lg italic text-white/85">
-              {activeItemNum} / {totalItems}
+            <span ref={mobileCounterRef} className="font-serif text-lg italic text-white/85">
+              1 / {totalItems}
             </span>
           </div>
           <div className="mt-3 h-[2px] w-full overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full rounded-full bg-white transition-[width] duration-100"
-              style={{ width: `${Math.max(5, progressPct)}%` }}
+              ref={mobileBarRef}
+              className="h-full w-full origin-left rounded-full bg-white will-change-transform"
+              style={{ transform: 'scaleX(0.05)' }}
             />
           </div>
         </div>
 
         <div
           ref={mobileScrollRef}
-          className="no-scrollbar relative z-10 mt-8 flex snap-x snap-mandatory items-center gap-6 overflow-x-auto px-8 pb-8 pt-6"
+          className="no-scrollbar relative z-10 mt-8 flex snap-x snap-mandatory items-center gap-6 overflow-x-auto px-8 pb-6 pt-6"
         >
           {stack.items.map((item, idx) => (
             <DarkPolaroidCard
@@ -618,9 +651,19 @@ export function SpecialDateSection({
           ))}
         </div>
 
-        <p className="relative z-10 mt-1 px-6 text-[10px] uppercase tracking-[0.24em] text-white/75">
+        <p className="relative z-10 mt-1 px-6 text-center text-[10px] uppercase tracking-[0.24em] text-white/75">
           Swipe right to relive Sep 14 →
         </p>
+
+        {/* Mobile Bottom-Middle Month Switcher */}
+        <div className="relative z-30 mt-5 flex justify-center px-4">
+          <MonthSwitcher
+            currentId="special-date-sep-14"
+            options={monthNavOptions}
+            onNavigate={onNavigateMonth}
+            tone="dark"
+          />
+        </div>
       </div>
     </section>
   );

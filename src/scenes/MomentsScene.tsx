@@ -10,12 +10,14 @@ import { HeartDivider } from '../components/HeartDivider';
 import { MonthSection } from '../components/MonthSection';
 import { SpecialDateSection } from '../components/SpecialDateSection';
 import { MemoryLightbox } from '../components/MemoryLightbox';
+import type { MonthNavOption } from '../components/MonthSwitcher';
 
 interface MomentsSceneProps {
   onHeartBurst: (clientX: number, clientY: number) => void;
   onModalChange?: (isOpen: boolean) => void;
   onAutoGlideHold?: (reason: string, active: boolean) => void;
   onDarkModeChange?: (isDark: boolean) => void;
+  onNavigateToSection?: (target: string | HTMLElement, offset?: number) => void;
 }
 
 function isSpecialDateItem(item: MemoryItem): boolean {
@@ -214,6 +216,7 @@ export function MomentsScene({
   onModalChange,
   onAutoGlideHold,
   onDarkModeChange,
+  onNavigateToSection,
 }: MomentsSceneProps) {
   const { moments, personalQuestions } = STORY_DATA;
   const [lightboxState, setLightboxState] = useState<{
@@ -308,6 +311,43 @@ export function MomentsScene({
     return entries;
   }, [personalQuestions]);
 
+  const navigateToSectionId = useCallback(
+    (elementId: string) => {
+      if (onNavigateToSection) {
+        onNavigateToSection(`#${elementId}`);
+      } else {
+        document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [onNavigateToSection]
+  );
+
+  // Ordered options list for the bottom-middle MonthSwitcher inside every month section
+  const monthNavOptions = useMemo<MonthNavOption[]>(() => {
+    const opts: MonthNavOption[] = [];
+    flowEntries.forEach((entry) => {
+      if (entry.kind === 'month') {
+        const short = entry.stack.month.split(' ')[0] ?? entry.stack.month;
+        opts.push({
+          id: `month-${entry.stack.monthKey}`,
+          label: entry.stack.month,
+          shortLabel: short,
+          count: entry.stack.items.length,
+          isEngagement: entry.stack.monthKey === '2026-11',
+        });
+      } else if (entry.kind === 'specialDate') {
+        opts.push({
+          id: 'special-date-sep-14',
+          label: 'Sep 14 · Special Date',
+          shortLabel: 'Sep 14 ✨',
+          count: entry.stack.items.length,
+          isSpecial: true,
+        });
+      }
+    });
+    return opts;
+  }, [flowEntries]);
+
   return (
     <section id="act-moments" aria-label="Act III: Open Monthly Moments" className="relative z-10 w-full">
       {/* Opening Intro Banner */}
@@ -331,10 +371,7 @@ export function MomentsScene({
             <button
               key={stack.monthKey}
               type="button"
-              onClick={() => {
-                const target = document.getElementById(`month-${stack.monthKey}`);
-                target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
+              onClick={() => navigateToSectionId(`month-${stack.monthKey}`)}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#D98A9C]/45 bg-[#FFFBFC]/85 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#5A333B] transition-all hover:border-[#C83E59] hover:bg-[#C83E59] hover:text-[#FFF5F7]"
             >
               <span>{stack.month}</span>
@@ -343,11 +380,7 @@ export function MomentsScene({
           ))}
           <button
             type="button"
-            onClick={() => {
-              document
-                .getElementById('special-date-sep-14')
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
+            onClick={() => navigateToSectionId('special-date-sep-14')}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#2B1419]/80 bg-[#1B0B11] px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-white transition-all hover:scale-[1.03] hover:bg-[#2B1419]"
           >
             <Sparkles className="h-3 w-3 text-white" />
@@ -378,6 +411,8 @@ export function MomentsScene({
             <SpecialDateSection
               key={entry.stack.monthKey}
               stack={entry.stack}
+              monthNavOptions={monthNavOptions}
+              onNavigateMonth={navigateToSectionId}
               onSelectItem={handleSelectItem}
               onHoverHold={(reason, active) => onAutoGlideHold?.(reason, active)}
               onDarkModeChange={onDarkModeChange}
@@ -389,6 +424,8 @@ export function MomentsScene({
             key={entry.stack.monthKey}
             stack={entry.stack}
             monthIndex={entry.monthIdx}
+            monthNavOptions={monthNavOptions}
+            onNavigateMonth={navigateToSectionId}
             onSelectItem={handleSelectItem}
             onHoverHold={(reason, active) => onAutoGlideHold?.(reason, active)}
           />

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { StoryCanvas, type StoryAct, type StoryCanvasHandle } from './components/StoryCanvas';
 import { CHAPTERS, StoryHud } from './components/StoryHud';
+import { Preloader } from './components/Preloader';
 import { MusicProvider } from './context/MusicContext';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { STORY_DATA } from './data/storyData';
@@ -30,6 +31,31 @@ function StoryShell() {
   const [activeAct, setActiveAct] = useState<StoryAct>(0);
   const [finaleActive, setFinaleActive] = useState(false);
   const [darkDateActive, setDarkDateActive] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [introReady, setIntroReady] = useState(false);
+
+  // Start cleanly at the top and lock scroll behind the 2.5s neon heart preloader
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+    lockScroll(true);
+
+    // Pre-calculate ScrollTrigger layout while the preloader covers the page
+    const refreshTimer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 1700);
+
+    return () => window.clearTimeout(refreshTimer);
+  }, [lockScroll]);
+
+  const handlePreloaderReady = useCallback(() => {
+    window.scrollTo(0, 0);
+    setIntroReady(true);
+    lockScroll(false);
+    ScrollTrigger.refresh();
+  }, [lockScroll]);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -83,6 +109,7 @@ function StoryShell() {
 
   const handleModalChange = useCallback(
     (isOpen: boolean) => {
+      setIsModalOpen(isOpen);
       lockScroll(isOpen);
       setAutoGlideHold('modal', isOpen);
     },
@@ -91,6 +118,9 @@ function StoryShell() {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#FFF5F7] text-[#2B1419]">
+      {/* 2.5s beating neon heart preloader so fonts & layout settle before animations start */}
+      <Preloader durationMs={2500} onReady={handlePreloaderReady} />
+
       {/* Scene-aware Love-Heart HTML5 Canvas backdrop */}
       <StoryCanvas
         ref={canvasRef}
@@ -104,7 +134,7 @@ function StoryShell() {
       <div className="warm-vignette" aria-hidden="true" />
       <div className="paper-grain" aria-hidden="true" />
 
-      {/* Persistent top bar + Auto-Glide toggle + floating music mini-player + 7-stage rail */}
+      {/* Persistent top bar + Auto-Glide toggle + floating music mini-player + 6-stage rail */}
       <StoryHud
         activeAct={activeAct}
         onSelectAct={handleSelectAct}
@@ -112,11 +142,15 @@ function StoryShell() {
         autoGlidePaused={autoGlideTemporarilyPaused}
         onToggleAutoGlide={toggleAutoGlide}
         coupleLabel={STORY_DATA.couple.hudTitle}
+        isModalOpen={isModalOpen}
       />
 
       {/* 6-Stage Love-Heart Keepsake Storyline */}
       <main className="relative z-10 w-full max-w-full overflow-x-clip">
-        <PrologueScene onBegin={() => scrollToSection('#act-soundtrack')} />
+        <PrologueScene
+          introReady={introReady}
+          onBegin={() => scrollToSection('#act-soundtrack')}
+        />
 
         <SongSelectScene
           onContinue={() => scrollToSection('#act-moments')}
@@ -128,6 +162,7 @@ function StoryShell() {
           onModalChange={handleModalChange}
           onAutoGlideHold={setAutoGlideHold}
           onDarkModeChange={setDarkDateActive}
+          onNavigateToSection={scrollToSection}
         />
 
         <TimelineScene />
